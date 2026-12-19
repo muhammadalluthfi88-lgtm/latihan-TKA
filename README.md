@@ -1,4 +1,4 @@
-# Aplikasi TKA SD Kelas 6 — Tahap 1 (GitHub Pages + Apps Script API)
+# Aplikasi Latihan TKA SD Kelas 6 — Tahap 1 (GitHub Pages + Apps Script API)
 
 Semua file berada di root (tanpa folder):
 - index.html, soal.js, config.js, sw.js, manifest.json, icon-*.png → tampilan PWA (GitHub Pages)

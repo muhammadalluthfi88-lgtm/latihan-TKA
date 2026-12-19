@@ -1,6 +1,6 @@
 /** Config.gs — konstanta aplikasi & skema 12 sheet */
 const APP = {
-  NAMA: 'Aplikasi TKA SD Kelas 6',
+  NAMA: 'Aplikasi Latihan TKA SD Kelas 6',
   SEKOLAH: 'UPT SD Negeri 164 Gresik',
   ZONA: 'Asia/Jakarta',
   TOKEN_TTL_DETIK: 21600,   // 6 jam (batas maksimum CacheService)

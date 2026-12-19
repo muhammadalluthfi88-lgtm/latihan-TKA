@@ -1,6 +1,6 @@
 {
-  "name": "Aplikasi TKA SD Kelas 6",
-  "short_name": "TKA SD 6",
+  "name": "Aplikasi Latihan TKA SD Kelas 6",
+  "short_name": "Latihan TKA",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
