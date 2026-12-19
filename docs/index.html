@@ -10,79 +10,161 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,sans-serif;background:#eef2ff;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px}
-  .card{background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(30,64,175,.15);padding:24px;width:100%;max-width:380px}
-  h1{font-size:20px;margin:0 0 4px;color:#1e3a8a} p.sub{margin:0 0 16px;color:#64748b;font-size:14px}
+  body{margin:0;font-family:system-ui,sans-serif;background:#eef2ff;color:#0f172a}
+  .wrap{max-width:760px;margin:0 auto;padding:16px}
+  .center{min-height:100vh;display:flex;align-items:center;justify-content:center}
+  .card{background:#fff;border-radius:16px;box-shadow:0 6px 24px rgba(30,64,175,.12);padding:20px}
+  h1{font-size:20px;margin:0 0 4px;color:#1e3a8a} h2{font-size:16px;margin:18px 0 10px;color:#1e3a8a}
+  p.sub{margin:0 0 14px;color:#64748b;font-size:14px}
   .tabs{display:flex;gap:8px;margin-bottom:12px}
   .tabs button{flex:1;padding:10px;border:1px solid #c7d2fe;background:#fff;border-radius:10px;font-size:15px}
   .tabs button.on{background:#1e40af;color:#fff;border-color:#1e40af}
-  input{width:100%;padding:12px;margin-bottom:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px}
-  .go{width:100%;padding:13px;border:0;border-radius:10px;background:#1e40af;color:#fff;font-size:16px}
-  .go:disabled{opacity:.6} #pesan{margin-top:12px;font-size:14px;min-height:20px}
-  .err{color:#b91c1c}.ok{color:#15803d}
+  input,select{width:100%;padding:12px;margin-bottom:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;background:#fff}
+  button.go{width:100%;padding:13px;border:0;border-radius:10px;background:#1e40af;color:#fff;font-size:16px}
+  button:disabled{opacity:.6}
+  #pesan{margin-top:12px;font-size:14px;min-height:20px}.err{color:#b91c1c}.ok{color:#15803d}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+  .top button{padding:8px 14px;border:1px solid #c7d2fe;background:#fff;border-radius:10px}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  @media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
+  .stat{background:#fff;border-radius:14px;padding:14px;text-align:center;box-shadow:0 4px 14px rgba(30,64,175,.08)}
+  .stat b{display:block;font-size:26px;color:#1e40af}.stat span{font-size:12px;color:#64748b}
+  .menu{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .menu button{padding:22px 10px;border:0;border-radius:14px;background:#1e40af;color:#fff;font-size:16px;line-height:1.4}
+  .menu small{display:block;font-weight:400;opacity:.8;font-size:12px}
+  .row{background:#fff;border-radius:12px;padding:12px;margin-bottom:8px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+  .row .n{font-weight:600}.row .m{font-size:13px;color:#64748b;margin:2px 0 8px}
+  .badge{font-size:11px;padding:2px 8px;border-radius:99px;margin-left:6px}
+  .b-aktif{background:#dcfce7;color:#166534}.b-nonaktif{background:#fee2e2;color:#991b1b}
+  .row button{padding:7px 12px;margin-right:6px;border:1px solid #c7d2fe;background:#fff;border-radius:8px;font-size:13px}
+  .hide{display:none}
 </style>
 </head>
 <body>
-<div class="card">
-  <div id="vLogin">
-    <h1>Aplikasi TKA SD Kelas 6</h1>
-    <p class="sub">UPT SD Negeri 164 Gresik</p>
-    <div class="tabs">
-      <button id="tMurid" class="on" onclick="pilih('murid')">Murid</button>
-      <button id="tAdmin" onclick="pilih('admin')">Guru/Admin</button>
-    </div>
-    <input id="u" placeholder="Username" autocomplete="username" autocapitalize="none">
-    <input id="p" type="password" placeholder="Password" autocomplete="current-password">
-    <button class="go" id="btn" onclick="masuk()">Masuk</button>
-  </div>
-  <div id="vHome" style="display:none">
-    <h1 id="halo"></h1>
-    <p class="sub" id="info"></p>
-    <button class="go" onclick="keluar()">Keluar</button>
-  </div>
-  <div id="pesan"></div>
-</div>
-<script>
-  // GANTI dengan URL Web App Apps Script (berakhiran /exec)
-  var API_URL = 'https://script.google.com/macros/s/AKfycby62F7pFOAgrXxg5vGe2xIPb_52rHioIuOQPcmooXnoEciidOFMNE0LOQ9-TTl2C1mG/exec';
 
-  var peran = 'murid', token = '';
+<div id="vLogin" class="center"><div class="card" style="width:100%;max-width:380px;margin:16px">
+  <h1>Aplikasi TKA SD Kelas 6</h1>
+  <p class="sub">UPT SD Negeri 164 Gresik</p>
+  <div class="tabs">
+    <button id="tMurid" class="on" onclick="pilih('murid')">Murid</button>
+    <button id="tAdmin" onclick="pilih('admin')">Guru/Admin</button>
+  </div>
+  <input id="u" placeholder="Username" autocomplete="username" autocapitalize="none">
+  <input id="p" type="password" placeholder="Password" autocomplete="current-password">
+  <button class="go" id="btn" onclick="masuk()">Masuk</button>
+  <div id="pesan"></div>
+</div></div>
+
+<div id="vGuru" class="wrap hide">
+  <div class="top"><div><h1>Dashboard Guru</h1><p class="sub" id="gNama" style="margin:0"></p></div><button onclick="keluar()">Keluar</button></div>
+  <div class="stats">
+    <div class="stat"><b id="sKelas">–</b><span>Kelas</span></div>
+    <div class="stat"><b id="sMurid">–</b><span>Total murid</span></div>
+    <div class="stat"><b id="sPaket">–</b><span>Paket soal</span></div>
+    <div class="stat"><b id="sSim">–</b><span>Simulasi aktif</span></div>
+  </div>
+  <h2>Data murid</h2>
+  <select id="fKelas" onchange="gambarMurid()"></select>
+  <div id="daftar"></div>
+</div>
+
+<div id="vMurid" class="wrap hide">
+  <div class="top"><div><h1 id="mHalo"></h1><p class="sub" id="mKelas" style="margin:0"></p></div><button onclick="keluar()">Keluar</button></div>
+  <div class="stats">
+    <div class="stat"><b id="mTot">0</b><span>Total percobaan</span></div>
+    <div class="stat"><b id="mRata">0</b><span>Rata-rata nilai</span></div>
+    <div class="stat"><b id="mMax">0</b><span>Nilai tertinggi</span></div>
+    <div class="stat"><b id="mLast">0</b><span>Nilai terakhir</span></div>
+  </div>
+  <h2>Menu utama</h2>
+  <div class="menu">
+    <button onclick="segera()">Latihan<small>Belajar mandiri</small></button>
+    <button onclick="segera()">Simulasi<small>Ujian terjadwal</small></button>
+    <button onclick="segera()">Riwayat<small>Hasil pengerjaan</small></button>
+    <button onclick="segera()">Perkembangan<small>Grafik nilai</small></button>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+  var peran = 'murid', token = '', semuaMurid = [];
   try { token = localStorage.getItem('tka_token') || ''; } catch (e) {}
   function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function tampilPesan(t, ok){ $('pesan').className = ok ? 'ok' : 'err'; $('pesan').textContent = t || ''; }
   function pilih(r){ peran = r; $('tMurid').className = r==='murid'?'on':''; $('tAdmin').className = r==='admin'?'on':''; }
+  function lihat(v){ ['vLogin','vGuru','vMurid'].forEach(function(x){ $(x).className = (x===v ? (x==='vLogin'?'center':'wrap') : 'hide'); }); }
+  function simpanToken(t){ token = t; try { t ? localStorage.setItem('tka_token', t) : localStorage.removeItem('tka_token'); } catch (e) {} }
 
   // text/plain menghindari preflight CORS pada Apps Script
   async function api(aksi, data){
-    var r = await fetch(API_URL, {
-      method: 'POST',
-      headers: {'Content-Type': 'text/plain;charset=utf-8'},
-      body: JSON.stringify({aksi: aksi, token: token, data: data || {}})
-    });
-    return r.json();
+    var r = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({aksi: aksi, token: token, data: data || {}}) });
+    var j = await r.json();
+    if (!j.ok && /^Sesi/.test(j.pesan || '')) { simpanToken(''); lihat('vLogin'); tampilPesan(j.pesan, false); }
+    return j;
   }
-  function simpanToken(t){ token = t; try { t ? localStorage.setItem('tka_token', t) : localStorage.removeItem('tka_token'); } catch (e) {} }
-  function tampilHome(user){
-    $('vLogin').style.display = 'none'; $('vHome').style.display = 'block';
-    $('halo').textContent = 'Selamat datang, ' + user.nama;
-    $('info').textContent = (user.peran==='admin' ? 'Guru/Admin' : 'Murid kelas ' + user.kelas) + ' · Login berhasil (uji Tahap 1)';
-  }
+
   async function masuk(){
     $('btn').disabled = true; tampilPesan('Memeriksa...', true);
     try {
       var r = await api('login', {username: $('u').value, password: $('p').value, peran: peran});
       if (!r.ok) tampilPesan(r.pesan, false);
-      else { simpanToken(r.token); $('p').value = ''; tampilPesan('', true); tampilHome(r.user); }
+      else { simpanToken(r.token); $('p').value = ''; tampilPesan('', true); mulai(r.user); }
     } catch (e) { tampilPesan('Gagal terhubung ke server. Periksa koneksi atau API_URL.', false); }
     $('btn').disabled = false;
   }
   async function keluar(){
     try { await api('logout'); } catch (e) {}
-    simpanToken('');
-    $('vHome').style.display = 'none'; $('vLogin').style.display = 'block'; tampilPesan('', true);
+    simpanToken(''); lihat('vLogin'); tampilPesan('', true);
   }
-  if (token) api('cekSesi').then(function(r){ if (r.ok) tampilHome(r.user); else simpanToken(''); }).catch(function(){});
+  function mulai(user){ user.peran === 'admin' ? bukaGuru(user) : bukaMurid(user); }
+
+  /* ---------- Guru ---------- */
+  async function bukaGuru(user){
+    lihat('vGuru'); $('gNama').textContent = user.nama + ' · Guru/Admin';
+    var a = await Promise.all([api('ringkasanGuru'), api('daftarMurid')]);
+    if (!a[0].ok || !a[1].ok) return;
+    $('sKelas').textContent = a[0].jumlahKelas; $('sMurid').textContent = a[0].totalMurid;
+    $('sPaket').textContent = a[0].totalPaket; $('sSim').textContent = a[0].simulasiAktif;
+    $('fKelas').innerHTML = '<option value="">Semua kelas</option>' + a[0].kelas.map(function(k){
+      return '<option value="'+esc(k)+'">Kelas '+esc(k)+' ('+(a[0].perKelas[k]||0)+' murid)</option>'; }).join('');
+    semuaMurid = a[1].murid; gambarMurid();
+  }
+  function gambarMurid(){
+    var k = $('fKelas').value;
+    var d = semuaMurid.filter(function(m){ return !k || m.kelas === k; });
+    $('daftar').innerHTML = d.length ? d.map(function(m){
+      return '<div class="row"><div class="n">'+esc(m.nama)+'<span class="badge b-'+esc(m.status)+'">'+esc(m.status)+'</span></div>'
+        +'<div class="m">Kelas '+esc(m.kelas)+' · username: '+esc(m.username)+(m.loginTerakhir?' · login: '+esc(m.loginTerakhir):'')+'</div>'
+        +'<button onclick="ubahStatus(\''+esc(m.id)+'\',\''+(m.status==='aktif'?'nonaktif':'aktif')+'\')">'+(m.status==='aktif'?'Nonaktifkan':'Aktifkan')+'</button>'
+        +'<button onclick="resetPw(\''+esc(m.id)+'\',\''+esc(m.nama).replace(/'/g,'')+'\')">Reset password</button></div>';
+    }).join('') : '<p class="sub">Belum ada murid.</p>';
+  }
+  async function ubahStatus(id, status){
+    if (!confirm('Ubah status akun menjadi ' + status + '?')) return;
+    var r = await api('ubahStatus', {id: id, status: status});
+    if (!r.ok) return alert(r.pesan);
+    semuaMurid.forEach(function(m){ if (m.id === id) m.status = status; }); gambarMurid();
+  }
+  async function resetPw(id, nama){
+    if (!confirm('Reset password ' + nama + '?')) return;
+    var r = await api('resetPassword', {id: id});
+    alert(r.ok ? 'Password baru ' + nama + '\nUsername: ' + r.username + '\nPassword: ' + r.password + '\n\nCatat sekarang, tidak ditampilkan lagi.' : r.pesan);
+  }
+
+  /* ---------- Murid ---------- */
+  async function bukaMurid(user){
+    lihat('vMurid'); $('mHalo').textContent = 'Selamat datang, ' + user.nama;
+    $('mKelas').textContent = 'Kelas ' + user.kelas + ' · UPT SD Negeri 164 Gresik';
+    var r = await api('ringkasanMurid'); if (!r.ok) return;
+    $('mTot').textContent = r.totalPercobaan; $('mRata').textContent = r.rataRata;
+    $('mMax').textContent = r.tertinggi; $('mLast').textContent = r.terakhir;
+  }
+  function segera(){ alert('Menu ini akan aktif di tahap berikutnya.'); }
+
   $('p').addEventListener('keydown', function(e){ if (e.key === 'Enter') masuk(); });
+  if (token) api('cekSesi').then(function(r){ if (r.ok) mulai(r.user); else simpanToken(''); }).catch(function(){});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
