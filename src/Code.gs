@@ -4,7 +4,21 @@
 const ROUTE = {
   login:   function (d, token) { return apiLogin(d.username, d.password, d.peran); },
   cekSesi: function (d, token) { return apiCekSesi(token); },
-  logout:  function (d, token) { return apiLogout(token); }
+  logout:  function (d, token) { return apiLogout(token); },
+  // Dashboard guru
+  ringkasanGuru: function (d, token) { return apiRingkasanGuru(token); },
+  daftarMurid:   function (d, token) { return apiDaftarMurid(token); },
+  ubahStatus:    function (d, token) { return apiUbahStatusMurid(token, d.id, d.status); },
+  resetPassword: function (d, token) { return apiResetPasswordMurid(token, d.id); },
+  // Dashboard murid
+  ringkasanMurid: function (d, token) { return apiRingkasanMurid(token); },
+  // Bank Soal
+  daftarSoal:    function (d, token) { return apiDaftarSoal(token); },
+  detailSoal:    function (d, token) { return apiDetailSoal(token, d.id); },
+  simpanSoal:    function (d, token) { return apiSimpanSoal(token, d); },
+  hapusSoal:     function (d, token) { return apiHapusSoal(token, d.id); },
+  validasiImpor: function (d, token) { return apiValidasiImpor(token, d.payload); },
+  imporSoal:     function (d, token) { return apiImporSoal(token, d.payload); }
 };
 
 function doGet() {

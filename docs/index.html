@@ -63,9 +63,15 @@
     <div class="stat"><b id="sPaket">–</b><span>Paket soal</span></div>
     <div class="stat"><b id="sSim">–</b><span>Simulasi aktif</span></div>
   </div>
-  <h2>Data murid</h2>
-  <select id="fKelas" onchange="gambarMurid()"></select>
-  <div id="daftar"></div>
+  <div class="tabs" style="margin-top:16px">
+    <button id="gtMurid" class="on" onclick="tabGuru('murid')">Murid</button>
+    <button id="gtSoal" onclick="tabGuru('soal')">Bank Soal</button>
+  </div>
+  <div id="gMurid">
+    <select id="fKelas" onchange="gambarMurid()"></select>
+    <div id="daftar"></div>
+  </div>
+  <div id="gSoal" class="hide"></div>
 </div>
 
 <div id="vMurid" class="wrap hide">
@@ -86,6 +92,7 @@
 </div>
 
 <script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
   var peran = 'murid', token = '', semuaMurid = [];
   try { token = localStorage.getItem('tka_token') || ''; } catch (e) {}
@@ -167,5 +174,6 @@
   if (token) api('cekSesi').then(function(r){ if (r.ok) mulai(r.user); else simpanToken(''); }).catch(function(){});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
+<script src="soal.js"></script>
 </body>
 </html>
