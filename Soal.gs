@@ -142,13 +142,15 @@ function apiValidasiImpor(token, p) {
   return { ok: true, valid: v.galat.length === 0, galat: v.galat, jumlah: jumlah, pratinjau: pratinjau };
 }
 
-function apiImporSoal(token, p) {
+function apiImporSoal(token, p, metaPaket) {
   wajibPeran_(token, 'admin');
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     const v = validasiImpor_(p || {});
     if (v.galat.length) throw new Error('Masih ada kesalahan data. Periksa ulang file Excel.');
+    const daftarT = Object.keys(v.peta).map(function (k) { return v.peta[k]; });
+    const paket = metaPaket ? siapkanPaketImpor_(metaPaket, daftarT.map(function (t) { return t.idm; }), daftarT.length) : null;
     const rs = [], ro = [], rp = [];
     Object.keys(v.peta).forEach(function (k) {
       const t = v.peta[k], id = idBaru_('SOL');
@@ -163,7 +165,8 @@ function apiImporSoal(token, p) {
       });
     });
     tambahBanyak_('SOAL', rs); tambahBanyak_('OPSI', ro); tambahBanyak_('PERNYATAAN', rp);
-    return { ok: true, jumlah: rs.length };
+    const idPaket = paket ? buatPaketDraf_(paket, rs.map(function (x) { return x.id_soal; })) : '';
+    return { ok: true, jumlah: rs.length, idPaket: idPaket, namaPaket: paket ? paket.nama : '' };
   } finally { lock.releaseLock(); }
 }
 

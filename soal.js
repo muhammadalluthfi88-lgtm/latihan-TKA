@@ -1,5 +1,5 @@
 /* Bank Soal (Tahap 3) — memakai api(), esc(), $() dari index.html */
-var BS = { soal: [], siap: false, impor: null };
+var BS = { soal: [], siap: false, impor: null, namaFile: '' };
 var TIPE = { PG: 'Pilihan Ganda', MCMA: 'PG Kompleks', KATEGORI: 'Kategori' };
 
 function tabGuru(t){
@@ -86,6 +86,7 @@ function rapikan(rows){
 }
 function bacaExcel(inp){
   var f = inp.files[0]; if (!f) return;
+  BS.namaFile = f.name.replace(/\.[^.]+$/, '').slice(0, 100);
   var rd = new FileReader();
   rd.onload = async function(e){
     var out = $('hasilImpor');
@@ -111,16 +112,28 @@ function bacaExcel(inp){
           return esc(t.kode) + ' (' + esc(t.tipe) + '): ' + esc(t.pertanyaan.slice(0, 80))
             + (t.opsi.length ? '<br>&nbsp;&nbsp;' + t.opsi.map(function(o){ return (o.benar ? '✓ ' : '') + esc(o.label) + '. ' + esc(o.teks.slice(0, 30)); }).join(' | ') : '')
             + (t.pernyataan.length ? '<br>&nbsp;&nbsp;' + t.pernyataan.length + ' pernyataan' : '');
-        }).join('<br>') + '</div><button class="go" onclick="konfirmasiImpor(this)">Impor sekarang</button>', 'ok');
+        }).join('<br>') + '</div>'
+        + '<div style="margin:10px 0"><label style="font-size:13px;color:#475569">Buat paket soal otomatis dari file ini?</label>'
+        + '<select id="iBuat" onchange="$(\'iForm\').className = this.value === \'1\' ? \'\' : \'hide\'"><option value="1">Ya, buat paket (draf)</option><option value="0">Tidak, hanya simpan ke Bank Soal</option></select>'
+        + '<div id="iForm"><input id="iNama" maxlength="100" placeholder="Nama paket" value="' + esc(BS.namaFile) + '">'
+        + '<select id="iJenis"><option value="latihan">Latihan (belajar mandiri)</option><option value="simulasi">Simulasi (ujian terjadwal)</option></select>'
+        + '<input id="iDurasi" type="number" min="1" max="300" placeholder="Durasi (menit)" value="60">'
+        + '<p class="sub" style="margin:0">Acak soal, jadwal, dan batas percobaan bisa diatur lewat tab Paket &gt; Edit.</p></div></div>'
+        + '<button class="go" onclick="konfirmasiImpor(this)">Impor sekarang</button>', 'ok');
     } catch (err) { out.innerHTML = kotak('File tidak bisa dibaca atau server tidak terjangkau.', 'err'); }
   };
   rd.readAsArrayBuffer(f); inp.value = '';
 }
 async function konfirmasiImpor(btn){
   if (!BS.impor) return; btn.disabled = true; btn.textContent = 'Mengimpor...';
-  var r = await api('imporSoal', { payload: BS.impor });
-  $('hasilImpor').innerHTML = kotak(r.ok ? '<b>' + r.jumlah + ' soal</b> berhasil masuk ke Bank Soal.' : esc(r.pesan), r.ok ? 'ok' : 'err');
-  if (r.ok) { BS.impor = null; tarikSoal(); }
+  var buat = $('iBuat') && $('iBuat').value === '1';
+  var meta = buat ? { nama: $('iNama').value, jenis: $('iJenis').value, durasi: $('iDurasi').value, batas: 0, ulang: true, acakSoal: false, acakOpsi: false } : null;
+  var r = await api('imporSoal', { payload: BS.impor, paket: meta });
+  if (!r.ok) { btn.disabled = false; btn.textContent = 'Impor sekarang'; $('hasilImpor').insertAdjacentHTML('afterbegin', kotak(esc(r.pesan), 'err')); return; }
+  $('hasilImpor').innerHTML = kotak('<b>' + r.jumlah + ' soal</b> berhasil masuk ke Bank Soal.'
+    + (r.idPaket ? '<br>Paket <b>' + esc(r.namaPaket) + '</b> otomatis dibuat sebagai draf. Atur jadwal bila perlu, lalu rilis ke murid.'
+      + '<br><button class="go" style="margin-top:8px" onclick="tabGuru(\'paket\')">Buka tab Paket</button>' : ''), 'ok');
+  BS.impor = null; tarikSoal(); if (PK.siap) tarikPaket();
 }
 
 /* ---------- Detail & edit ---------- */

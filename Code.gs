@@ -18,7 +18,7 @@ const ROUTE = {
   simpanSoal:    function (d, token) { return apiSimpanSoal(token, d); },
   hapusSoal:     function (d, token) { return apiHapusSoal(token, d.id); },
   validasiImpor: function (d, token) { return apiValidasiImpor(token, d.payload); },
-  imporSoal:     function (d, token) { return apiImporSoal(token, d.payload); },
+  imporSoal:     function (d, token) { return apiImporSoal(token, d.payload, d.paket); },
   // Paket soal (guru)
   daftarPaket:   function (d, token) { return apiDaftarPaket(token); },
   detailPaket:   function (d, token) { return apiDetailPaket(token, d.id); },

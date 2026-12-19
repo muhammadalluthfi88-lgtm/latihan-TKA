@@ -38,10 +38,20 @@
   .b-aktif{background:#dcfce7;color:#166534}.b-nonaktif{background:#fee2e2;color:#991b1b}
   .row button{padding:7px 12px;margin-right:6px;border:1px solid #c7d2fe;background:#fff;border-radius:8px;font-size:13px}
   .b-draf{background:#fef3c7;color:#92400e}.b-arsip{background:#e2e8f0;color:#475569}
+  #loading{display:none;position:fixed;top:0;left:0;right:0;z-index:50;pointer-events:none}
+  #loading.on{display:block}
+  #loading .bar{height:4px;background:#c7d2fe;overflow:hidden}
+  #loading .bar i{display:block;height:100%;width:40%;background:#1e40af;border-radius:2px;animation:geser 1s infinite ease-in-out}
+  #loading .pil{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1e3a8a;color:#fff;padding:10px 18px;border-radius:99px;font-size:14px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;animation:muncul .2s .4s forwards}
+  .spin{width:16px;height:16px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:putar .7s linear infinite}
+  @keyframes geser{0%{margin-left:-40%}100%{margin-left:100%}}
+  @keyframes putar{to{transform:rotate(360deg)}}
+  @keyframes muncul{to{opacity:1}}
   .hide{display:none}
 </style>
 </head>
 <body>
+<div id="loading"><div class="bar"><i></i></div><div class="pil"><span class="spin"></span><span>Memproses...</span></div></div>
 
 <div id="vLogin" class="center"><div class="card" style="width:100%;max-width:380px;margin:16px">
   <h1>Aplikasi Latihan TKA SD Kelas 6</h1>
@@ -107,10 +117,15 @@
   function simpanToken(t){ token = t; try { t ? localStorage.setItem('tka_token', t) : localStorage.removeItem('tka_token'); } catch (e) {} }
 
   // text/plain menghindari preflight CORS pada Apps Script
+  var sibuk = 0;
   async function api(aksi, data){
-    var r = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body: JSON.stringify({aksi: aksi, token: token, data: data || {}}) });
-    var j = await r.json();
+    sibuk++; $('loading').className = 'on';
+    var j;
+    try {
+      var r = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body: JSON.stringify({aksi: aksi, token: token, data: data || {}}) });
+      j = await r.json();
+    } finally { sibuk = Math.max(0, sibuk - 1); if (!sibuk) $('loading').className = ''; }
     if (!j.ok && /^Sesi/.test(j.pesan || '')) { simpanToken(''); lihat('vLogin'); tampilPesan(j.pesan, false); }
     return j;
   }

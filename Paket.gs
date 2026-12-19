@@ -63,7 +63,7 @@ function bacaPaketInput_(d) {
   if (mulai === null || selesai === null) throw new Error('Format tanggal/jam tidak valid.');
   if (mulai && selesai && selesai <= mulai) throw new Error('Waktu selesai harus setelah waktu mulai.');
   const ids = unik_((d.soalIds || []).map(String));
-  if (ids.length > 100) throw new Error('Maksimal 100 soal per paket.');
+  if (ids.length > 200) throw new Error('Maksimal 200 soal per paket.');
   return {
     nama: nama, jenis: jenis, idMapel: idMapel, deskripsi: String(d.deskripsi || '').trim().slice(0, 500),
     durasi: durasi, batas: batas, mulai: mulai, selesai: selesai, ids: ids,
@@ -96,6 +96,26 @@ function masalahRilis_(p, semuaSoal) {
   }
   if (p.selesai && p.selesai < sekarangMenit_()) m.push('Waktu selesai sudah lewat. Ubah jadwalnya.');
   return m;
+}
+
+/* Dipakai impor Excel: periksa isian paket SEBELUM soal ditulis, supaya tidak ada impor setengah jalan.
+   Mapel paket otomatis: satu mapel bila semua soal sama, selain itu Campuran. */
+function siapkanPaketImpor_(meta, daftarIdMapel, jumlahSoal) {
+  const p = bacaPaketInput_(Object.assign({}, meta, { mapel: '', soalIds: [] }));
+  const mp = unik_(daftarIdMapel);
+  p.idMapel = mp.length === 1 ? mp[0] : '';
+  if (jumlahSoal > 200) throw new Error('Maksimal 200 soal per paket.');
+  return p;
+}
+function buatPaketDraf_(p, idSoal) {
+  const id = idBaru_('PKT');
+  tambahBanyak_('PAKET', [{
+    id_paket: id, nama_paket: p.nama, id_mapel: p.idMapel, jenis: p.jenis, deskripsi: p.deskripsi, jumlah_soal: idSoal.length,
+    durasi_menit: p.durasi, tanggal_mulai: p.mulai, tanggal_selesai: p.selesai, acak_soal: p.acakSoal, acak_opsi: p.acakOpsi,
+    batas_percobaan: p.batas, izin_mengulang: p.ulang, status: 'draf', dibuat_pada: waktuSekarang_()
+  }]);
+  tambahBanyak_('PAKET_SOAL', idSoal.map(function (sid, i) { return { id_paket: id, id_soal: sid, urutan: i + 1 }; }));
+  return id;
 }
 
 /* ---------- API guru ---------- */
