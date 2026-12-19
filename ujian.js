@@ -52,32 +52,40 @@ function jumlahTerjawab(){ return UJ.s.soal.filter(function(s){ return UJ.jwb[s.
 function tampilSoal(){
   var s = UJ.s.soal[UJ.i], n = UJ.s.soal.length;
   $('uInfo').textContent = 'Soal ' + (UJ.i + 1) + ' dari ' + n + ' · ' + jumlahTerjawab() + ' terjawab';
-  $('uSoal').innerHTML = '<p style="white-space:pre-wrap;margin-top:0"><b>' + (UJ.i + 1) + '.</b> ' + esc(s.pertanyaan) + '</p>' + gbr(s.gambar)
+  $('uSoal').innerHTML = lencanaJenis(s) + '<p style="white-space:pre-wrap;margin-top:0"><b>' + (UJ.i + 1) + '.</b> ' + esc(s.pertanyaan) + '</p>' + gbr(s.gambar)
     + (s.tipe === 'KATEGORI' ? htmlKategori(s) : htmlOpsi(s));
   $('uPrev').disabled = UJ.i === 0; $('uNext').disabled = UJ.i === n - 1;
   $('uGrid').innerHTML = UJ.s.soal.map(function(x, k){
     return '<button class="' + (UJ.jwb[x.id] ? 'jawab ' : '') + (k === UJ.i ? 'skrg' : '') + '" onclick="ke(' + k + ')">' + (k + 1) + '</button>';
   }).join('');
 }
+function ind(tipe, on){ return '<span class="ind ' + (tipe === 'MCMA' || tipe === 'KMP' ? 'kotak' : 'bulat') + (on ? ' on' : '') + '"></span>'; }
+function lencanaJenis(s){
+  if (s.tipe === 'PG') return '<span class="jenis pg">Pilihan Ganda · pilih 1 jawaban</span>';
+  if (s.tipe === 'MCMA') return '<span class="jenis mc">Pilihan Ganda Kompleks · pilih lebih dari 1 jawaban</span>';
+  return '<span class="jenis kt">Kategori · tentukan jawaban tiap pernyataan</span>';
+}
 function htmlOpsi(s){
-  var pilih = (UJ.jwb[s.id] || '').split(',').filter(String);
-  return (s.tipe === 'MCMA' ? '<p class="sub">Pilih lebih dari satu jawaban.</p>' : '')
-    + s.opsi.map(function(o, k){
-      return '<div class="opt' + (pilih.indexOf(o.label) >= 0 ? ' on' : '') + '" onclick="pilihOpsi(\'' + esc(s.id) + '\',\'' + esc(o.label) + '\')">'
-        + '<span class="huruf">' + String.fromCharCode(65 + k) + '</span><span>' + esc(o.teks) + gbr(o.gambar) + '</span></div>';
-    }).join('');
+  var pilih = (UJ.jwb[s.id] || '').split(',').filter(String), mc = s.tipe === 'MCMA';
+  return s.opsi.map(function(o, k){
+    var on = pilih.indexOf(o.label) >= 0;
+    return '<div class="opt' + (on ? ' on' : '') + (mc ? ' kmpl' : '') + '" onclick="pilihOpsi(\'' + esc(s.id) + '\',\'' + esc(o.label) + '\')">'
+      + ind(s.tipe, on) + '<span class="hl">' + String.fromCharCode(65 + k) + '.</span><span>' + esc(o.teks) + gbr(o.gambar) + '</span></div>';
+  }).join('');
 }
 function daftarKat(s){ return s.kategori || [{ label: 'B', teks: 'Benar' }, { label: 'S', teks: 'Salah' }]; }
+// Tabel: baris = pernyataan, kolom = kategori. Kategori bebas boleh lebih dari satu (kotak); Benar/Salah satu pilihan (bulat).
 function htmlKategori(s){
-  var map = parseMap(UJ.jwb[s.id]);
-  return '<p class="sub">Pilih jawaban untuk setiap pernyataan.' + (s.kategori ? ' Boleh memilih lebih dari satu bila perlu.' : '') + '</p>'
+  var map = parseMap(UJ.jwb[s.id]), kat = daftarKat(s), tp = s.kategori ? 'KMP' : 'BS';
+  return '<div class="tabelkat"><table class="tkat"><thead><tr><th>Pernyataan</th>' + kat.map(function(k){ return '<th>' + esc(k.teks) + '</th>'; }).join('') + '</tr></thead><tbody>'
     + s.pernyataan.map(function(p){
       var cur = String(map[p.urutan] || '').split(',');
-      return '<div class="row"><div style="white-space:pre-wrap">' + esc(p.urutan) + '. ' + esc(p.teks) + '</div><div>'
-        + daftarKat(s).map(function(k){
-          return '<button class="kb' + (cur.indexOf(k.label) >= 0 ? ' on' : '') + '" onclick="pilihKat(\'' + esc(s.id) + '\',' + Number(p.urutan) + ',\'' + esc(k.label) + '\')">' + esc(k.teks) + '</button>';
-        }).join('') + '</div></div>';
-    }).join('');
+      return '<tr><td style="white-space:pre-wrap">' + esc(p.urutan) + '. ' + esc(p.teks) + '</td>'
+        + kat.map(function(k){
+          return '<td class="c" onclick="pilihKat(\'' + esc(s.id) + '\',' + Number(p.urutan) + ',\'' + esc(k.label) + '\')">' + ind(tp, cur.indexOf(k.label) >= 0) + '</td>';
+        }).join('') + '</tr>';
+    }).join('') + '</tbody></table></div>'
+    + (s.kategori ? '<p class="sub" style="margin:8px 0 0">Satu pernyataan boleh memiliki lebih dari satu kategori.</p>' : '');
 }
 function soalById(id){ return UJ.s.soal.filter(function(s){ return s.id === id; })[0]; }
 function pilihOpsi(id, label){
@@ -195,21 +203,24 @@ function htmlReview(r){
     var tanda = s.kosong ? '<span class="badge b-draf">Kosong</span>' : (s.skor === 1 ? '<span class="badge b-aktif">Benar</span>' : '<span class="badge b-nonaktif">' + (s.skor > 0 ? 'Sebagian' : 'Salah') + '</span>');
     var isi;
     if (s.tipe === 'KATEGORI') {
-      var ans = parseMap(s.jawaban);
-      isi = s.pernyataan.map(function(p){
-        var j = ans[p.urutan] || '', ok = j === p.kunci;
-        return '<div class="row" style="border-left:4px solid ' + (ok ? '#16a34a' : '#dc2626') + '">' + esc(p.urutan) + '. ' + esc(p.teks)
-          + '<div class="m" style="margin:4px 0 0">Jawabanmu: <b>' + esc(namaKat(j, s)) + '</b>' + (ok ? '' : ' · Kunci: <b>' + esc(namaKat(p.kunci, s)) + '</b>') + '</div></div>';
-      }).join('');
+      var ans = parseMap(s.jawaban), kat = s.kategori || [{ label: 'B', teks: 'Benar' }, { label: 'S', teks: 'Salah' }], tp = s.kategori ? 'KMP' : 'BS';
+      isi = '<div class="tabelkat"><table class="tkat"><thead><tr><th>Pernyataan</th>' + kat.map(function(k){ return '<th>' + esc(k.teks) + '</th>'; }).join('') + '</tr></thead><tbody>'
+        + s.pernyataan.map(function(p){
+          var cur = String(ans[p.urutan] || '').split(','), key = p.kunci.split(',');
+          return '<tr><td style="white-space:pre-wrap">' + esc(p.urutan) + '. ' + esc(p.teks) + '</td>' + kat.map(function(k){
+            var pil = cur.indexOf(k.label) >= 0, kk = key.indexOf(k.label) >= 0;
+            return '<td class="c ' + (kk ? 'bn' : (pil ? 'sl' : '')) + '">' + ind(tp, pil) + (kk ? '<small>✓ kunci</small>' : '') + '</td>';
+          }).join('') + '</tr>';
+        }).join('') + '</tbody></table></div>';
     } else {
-      var pilih = String(s.jawaban || '').split(',');
+      var pilih = String(s.jawaban || '').split(','), mc = s.tipe === 'MCMA';
       isi = s.opsi.map(function(o, k){
-        var cls = o.benar ? ' bn' : (pilih.indexOf(o.label) >= 0 ? ' sl' : '');
-        return '<div class="opt' + cls + '" style="cursor:default"><span class="huruf">' + String.fromCharCode(65 + k) + '</span><span>' + esc(o.teks) + gbr(o.gambar)
-          + (pilih.indexOf(o.label) >= 0 ? ' <small>(jawabanmu)</small>' : '') + (o.benar ? ' <small>✓ kunci</small>' : '') + '</span></div>';
+        var on = pilih.indexOf(o.label) >= 0, cls = o.benar ? ' bn' : (on ? ' sl' : '');
+        return '<div class="opt' + cls + '" style="cursor:default">' + ind(s.tipe, on) + '<span class="hl">' + String.fromCharCode(65 + k) + '.</span><span>' + esc(o.teks) + gbr(o.gambar)
+          + (on ? ' <small>(jawabanmu)</small>' : '') + (o.benar ? ' <small>✓ kunci</small>' : '') + '</span></div>';
       }).join('');
     }
-    return '<div class="card" style="margin-top:12px"><p style="white-space:pre-wrap;margin-top:0"><b>' + (n + 1) + '.</b> ' + esc(s.pertanyaan) + ' ' + tanda + '</p>' + gbr(s.gambar) + isi
+    return '<div class="card" style="margin-top:12px">' + lencanaJenis(s) + '<p style="white-space:pre-wrap;margin-top:0"><b>' + (n + 1) + '.</b> ' + esc(s.pertanyaan) + ' ' + tanda + '</p>' + gbr(s.gambar) + isi
       + (s.pembahasan ? '<div class="m" style="margin-top:8px;background:#f8fafc;padding:10px;border-radius:10px;white-space:pre-wrap"><b>Pembahasan:</b> ' + esc(s.pembahasan) + '</div>' : '') + '</div>';
   }).join('');
 }
