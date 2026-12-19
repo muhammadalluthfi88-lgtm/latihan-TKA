@@ -36,3 +36,10 @@ Semua file berada di root (tanpa folder):
 - Pembahasan: latihan langsung tampil; simulasi tampil setelah jadwal ditutup (lihat di Riwayat).
 - Guru: tab **Hasil** → filter paket/kelas → **Reset** membatalkan satu pengerjaan (jawaban & nilai dihapus, percobaan dibebaskan, murid bisa mengulang).
 - Penilaian: PG & Kategori benar bila semua tepat; PG Kompleks mengikuti pengaturan `skor_parsial_mcma` (sheet PENGATURAN).
+
+## Alur peserta ala TKA (Tahap 6)
+- Guru: tab **Paket** → **Aktifkan untuk murid**. Hanya satu paket aktif; mengaktifkan paket lain otomatis menonaktifkan yang sebelumnya dan membuat **token baru** (disimpan di sheet PENGATURAN, kunci `token_ujian`; boleh diganti manual).
+- Murid: login → (langsung ke paket aktif) → isi Data Peserta (nama & tanggal lahir, tidak diperiksa) → ketik token yang tampil di halaman → mengerjakan soal.
+- Layar soal: sisa waktu, daftar soal berwarna (dijawab/ragu-ragu), tombol Ragu-ragu, ukuran huruf A−/A+, konfirmasi sebelum mengumpulkan.
+- Selesai: nilai tampil dengan tombol **Kerjakan Lagi** (mengulang, tetap lewat token) dan pembahasan. Batas percobaan paket (jika diisi) tetap berlaku.
+- Setelah mengganti kode Apps Script: Deploy → Manage deployments → Edit → New version.

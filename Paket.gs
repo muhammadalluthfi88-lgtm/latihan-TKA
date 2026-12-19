@@ -219,8 +219,17 @@ function apiRilisPaket(token, id, status) {
       const m = masalahRilis_(p, semuaSoal);
       if (m.length) throw new Error('Paket belum bisa dirilis:\n• ' + m.join('\n• '));
     }
+    let tokenBaru = '';
+    if (status === 'aktif') {
+      // Hanya satu paket yang aktif: paket aktif lain otomatis ditarik ke draf, token ujian dibuat baru.
+      bacaSemua_('PAKET').forEach(function (x) {
+        if (String(x.status) === 'aktif' && String(x.id_paket) !== String(id)) ubah_('PAKET', x._baris, { status: 'draf' });
+      });
+      tokenBaru = buatTokenUjian_();
+      setPengaturan_('token_ujian', tokenBaru, 'Token ujian yang tampil di halaman peserta');
+    }
     ubah_('PAKET', row._baris, { status: status });
-    return { ok: true, status: status };
+    return { ok: true, status: status, token: tokenBaru };
   } finally { lock.releaseLock(); }
 }
 
@@ -283,4 +292,60 @@ function apiPaketMurid(token) {
     return (b.bisaMulai - a.bisaMulai) || String(a.mulai || '9').localeCompare(String(b.mulai || '9')) || String(a.nama).localeCompare(String(b.nama));
   });
   return { ok: true, paket: daftar };
+}
+
+
+/* ---------- Token ujian & paket aktif (alur peserta seperti TKA) ---------- */
+function buatTokenUjian_() {
+  const h = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  for (let i = 0; i < 6; i++) s += h.charAt(Math.floor(Math.random() * h.length));
+  return s;
+}
+function setPengaturan_(kunci, nilai, ket) {
+  const r = cari_('PENGATURAN', 'kunci', kunci);
+  if (r) ubah_('PENGATURAN', r._baris, { nilai: nilai });
+  else tambah_('PENGATURAN', { kunci: kunci, nilai: nilai, keterangan: ket || '' });
+}
+function tokenUjian_() {
+  const r = cari_('PENGATURAN', 'kunci', 'token_ujian');
+  if (r && String(r.nilai).trim()) return String(r.nilai).trim().toUpperCase();
+  const t = buatTokenUjian_();
+  setPengaturan_('token_ujian', t, 'Token ujian yang tampil di halaman peserta');
+  return t;
+}
+
+/* Paket yang sedang diaktifkan guru + keadaan murid ini (sedang mengerjakan / hasil terakhir / boleh mengulang). */
+function apiPaketAktif(token) {
+  const s = wajibPeran_(token, 'murid');
+  return dalamLock_(function () {
+    selesaikanKadaluarsa_(function (x) { return String(x.id_murid) === String(s.id); }, 20);
+    const jumlah = {}, mapel = {};
+    bacaSemua_('PAKET_SOAL').forEach(function (r) { jumlah[r.id_paket] = (jumlah[r.id_paket] || 0) + 1; });
+    bacaSemua_('MAPEL').forEach(function (m) { mapel[m.id_mapel] = m.nama_mapel; });
+    const aktif = bacaSemua_('PAKET').filter(function (p) { return String(p.status) === 'aktif' && (jumlah[p.id_paket] || 0) > 0; });
+    if (!aktif.length) return { ok: true, ada: false };
+    const p = aktif[aktif.length - 1];
+    const milik = bacaSemua_('SESI').filter(function (x) {
+      return String(x.id_murid) === String(s.id) && String(x.id_paket) === String(p.id_paket) && String(x.status) !== 'batal';
+    });
+    const jalan = milik.filter(function (x) { return String(x.status) === 'berjalan'; })[0];
+    const nilai = {};
+    bacaSemua_('NILAI').forEach(function (n) { nilai[n.id_sesi] = n; });
+    const selesai = milik.filter(function (x) { return String(x.status) === 'selesai' && nilai[x.id_sesi]; })
+      .sort(function (a, b) { return Number(b.percobaan_ke) - Number(a.percobaan_ke); });
+    const akhir = selesai[0] ? { idSesi: selesai[0].id_sesi, percobaanKe: Number(selesai[0].percobaan_ke), nilai: Number(nilai[selesai[0].id_sesi].nilai),
+      benar: Number(nilai[selesai[0].id_sesi].benar), salah: Number(nilai[selesai[0].id_sesi].salah), kosong: Number(nilai[selesai[0].id_sesi].kosong) } : null;
+    const fase = fasePaket_(p, sekarangMenit_()), batas = Number(p.batas_percobaan) || 0;
+    let alasan = '';
+    if (fase === 'belum') alasan = 'Tes ini belum dibuka.';
+    else if (fase === 'tutup') alasan = 'Waktu pengerjaan tes ini sudah berakhir.';
+    else if (batas > 0 && milik.length >= batas) alasan = 'Batas percobaan sudah habis.';
+    return {
+      ok: true, ada: true, token: tokenUjian_(),
+      paket: { id: p.id_paket, nama: p.nama_paket, mapel: mapel[p.id_mapel] || 'Campuran', deskripsi: p.deskripsi, jumlahSoal: jumlah[p.id_paket], durasi: Number(p.durasi_menit) },
+      berjalan: jalan ? jalan.id_sesi : '', terakhir: akhir, percobaan: milik.length,
+      bisaMulai: alasan === '', alasan: alasan
+    };
+  });
 }

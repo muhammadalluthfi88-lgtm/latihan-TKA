@@ -79,14 +79,51 @@
   #toast{position:fixed;left:12px;right:12px;top:12px;z-index:60;background:#92400e;color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;display:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
   #toast.on{display:block}
   .hide{display:none}
+
+  /* ---- Tampilan ala TKA ---- */
+  body{background:#e8eef9}
+  .hide{display:none!important}
+  #vUjian{max-width:none;padding:0}
+  .tkaHead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;background:linear-gradient(90deg,#0b2a5b,#1e40af);color:#fff;position:sticky;top:0;z-index:20;box-shadow:0 3px 12px rgba(0,0,0,.25)}
+  .tkaLogo{display:flex;align-items:center;gap:10px;min-width:0}
+  .tkaLogo b{display:block;font-size:15px;line-height:1.2}.tkaLogo small{display:block;font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+  .tkaBadge{display:inline-block;background:#f59e0b;color:#0b2a5b;font-weight:800;letter-spacing:1px;padding:6px 10px;border-radius:8px;font-size:15px}
+  .tkaKanan{display:flex;align-items:center;gap:14px;flex:none}
+  .tkaPeserta{text-align:right;line-height:1.2}.tkaPeserta small,.tkaTimer small{display:block;font-size:11px;opacity:.75}.tkaPeserta b{font-size:14px;display:block;max-width:34vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tkaTimer{background:rgba(255,255,255,.12);border-radius:10px;padding:5px 12px;text-align:center}
+  .tkaTimer b.timer{background:none;box-shadow:none;padding:0;color:#fff;font-size:20px;border-radius:0}.tkaTimer b.timer.warn{color:#fecaca}
+  .tkaBtnK{padding:8px 14px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:10px;font-size:14px}
+  .tkaBody{max-width:520px;margin:0 auto;padding:22px 14px}.tkaBody.lebar{max-width:820px}
+  .tkaKartu{background:#fff;border-radius:16px;box-shadow:0 6px 24px rgba(30,64,175,.14);padding:22px}
+  .tkaKartu.tengah{text-align:center}.tkaKartu h2{margin:0 0 6px;font-size:20px;color:#0b2a5b}
+  .tkaLbl{display:block;font-size:13px;font-weight:600;color:#334155;margin:10px 0 4px}
+  .tkaInfo{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0 14px}.tkaInfo td{padding:7px 4px;border-bottom:1px solid #e2e8f0}.tkaInfo td:first-child{color:#64748b;width:42%}.tkaInfo td:last-child{font-weight:600}
+  .tkaTokenBox{border:2px dashed #1e40af;background:#eff6ff;border-radius:14px;text-align:center;padding:12px;margin-bottom:8px}.tkaTokenBox small{display:block;color:#475569;font-size:12px;letter-spacing:1px}.tkaTokenBox b{display:block;font-size:34px;letter-spacing:8px;color:#0b2a5b;font-family:ui-monospace,Menlo,monospace}
+  .tkaTokenIn{text-align:center;letter-spacing:6px;font-size:22px;text-transform:uppercase;font-weight:700}
+  .tkaLink{display:block;margin:12px auto 0;border:0;background:none;color:#1e40af;font-size:14px}
+  button.go.putih{background:#fff;color:#1e40af;border:1px solid #c7d2fe;margin-top:10px}
+  .nilaiBesar{font-size:64px;font-weight:800;line-height:1.1}
+  .tkaUjian{display:flex;gap:14px;align-items:flex-start;max-width:1100px;margin:0 auto;padding:14px}
+  .tkaKiri{flex:1;min-width:0}.tkaSamping{width:290px;flex:none;position:sticky;top:76px}
+  .tkaBarSoal{display:flex;justify-content:space-between;align-items:center;background:#0b2a5b;color:#fff;border-radius:12px 12px 0 0;padding:10px 14px}.tkaBarSoal .sub{color:#c7d2fe}
+  .tkaFz button{padding:4px 10px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:8px;margin-left:6px;font-size:14px}
+  .tkaSoal{border-radius:0 0 12px 12px;min-height:240px}
+  .tkaNav{background:#fff;border-radius:12px;padding:10px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  .raguLbl{display:flex;align-items:center;gap:8px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;padding:9px 14px;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer}.raguLbl input{width:18px;height:18px;margin:0}
+  .grid button.ragu{background:#fcd34d;border-color:#f59e0b;font-weight:700}
+  .legenda{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#475569;margin-top:10px}.lg{display:inline-block;width:12px;height:12px;border:1px solid #cbd5e1;border-radius:3px;margin-right:4px;vertical-align:-1px;background:#fff}.lg.jawab{background:#dbeafe;border-color:#93c5fd}.lg.ragu{background:#fcd34d;border-color:#f59e0b}
+  .ovTka{position:fixed;inset:0;z-index:99998;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:20px}
+  .bxTka{background:#fff;border-radius:18px;max-width:400px;width:100%;padding:22px;text-align:center}.bxTka h2{margin:0;color:#0b2a5b}
+  @media(max-width:760px){.tkaUjian{flex-direction:column;padding:10px}.tkaSamping{width:100%;position:static}.tkaPeserta{display:none}.tkaLogo small{max-width:40vw}}
 </style>
 </head>
 <body>
 <div id="loading"><div class="bar"><i></i></div><div class="pil"><span class="spin"></span><span>Memproses...</span></div></div>
 
 <div id="vLogin" class="center"><div class="card" style="width:100%;max-width:380px;margin:16px">
-  <h1>Aplikasi Latihan TKA SD Kelas 6</h1>
-  <p class="sub">UPT SD Negeri 164 Gresik</p>
+  <div style="text-align:center;margin-bottom:6px"><span class="tkaBadge" style="font-size:22px;padding:8px 14px">TKA</span></div>
+  <h1 style="text-align:center">Latihan Tes Kemampuan Akademik</h1>
+  <p class="sub" style="text-align:center">SD Kelas 6 · UPT SD Negeri 164 Gresik</p>
   <div class="tabs">
     <button id="tMurid" class="on" onclick="pilih('murid')">Murid</button>
     <button id="tAdmin" onclick="pilih('admin')">Guru/Admin</button>
@@ -139,6 +176,7 @@
 </div>
 
 <div id="vUjian" class="wrap hide"></div>
+<div id="vAlur" class="hide"></div>
 
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -149,7 +187,7 @@
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function tampilPesan(t, ok){ $('pesan').className = ok ? 'ok' : 'err'; $('pesan').textContent = t || ''; }
   function pilih(r){ peran = r; $('tMurid').className = r==='murid'?'on':''; $('tAdmin').className = r==='admin'?'on':''; }
-  function lihat(v){ ['vLogin','vGuru','vMurid','vUjian'].forEach(function(x){ $(x).className = (x===v ? (x==='vLogin'?'center':'wrap') : 'hide'); }); }
+  function lihat(v){ ['vLogin','vGuru','vMurid','vUjian','vAlur'].forEach(function(x){ $(x).className = (x===v ? (x==='vLogin'?'center':(x==='vAlur'?'':'wrap')) : 'hide'); }); }
   function simpanToken(t){ token = t; try { t ? localStorage.setItem('tka_token', t) : localStorage.removeItem('tka_token'); } catch (e) {} }
 
   // text/plain menghindari preflight CORS pada Apps Script
@@ -179,7 +217,7 @@
     try { await api('logout'); } catch (e) {}
     simpanToken(''); lihat('vLogin'); tampilPesan('', true);
   }
-  function mulai(user){ user.peran === 'admin' ? bukaGuru(user) : bukaMurid(user); }
+  function mulai(user){ user.peran === 'admin' ? bukaGuru(user) : (window.alurMurid ? alurMurid(user) : bukaMurid(user)); }
 
   /* ---------- Guru ---------- */
   async function bukaGuru(user){
@@ -232,6 +270,7 @@
 <script src="soal.js"></script>
 <script src="paket.js"></script>
 <script src="ujian.js"></script>
+<script src="alur.js"></script>
 <script src="hasil.js"></script>
 </body>
 </html>

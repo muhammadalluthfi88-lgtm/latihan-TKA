@@ -1,6 +1,6 @@
 /* Paket Soal (Tahap 4) — memakai api(), esc(), $(), TIPE, tutupModal() dari index.html & soal.js */
 var PK = { paket: [], soal: [], mapel: [], siap: false, pilih: {} };
-var LABEL_STATUS = { draf: 'Draf', aktif: 'Dirilis', arsip: 'Arsip' };
+var LABEL_STATUS = { draf: 'Draf', aktif: 'Aktif', arsip: 'Arsip' };
 var LABEL_FASE = { belum: 'Belum dibuka', buka: 'Dibuka', tutup: 'Berakhir' };
 var CB = 'width:auto;margin:0 10px 0 0;flex:none;';
 
@@ -13,7 +13,7 @@ function jadwalTeks(mulai, selesai){
 function muatPaket(){
   if (!PK.siap) {
     $('gPaket').innerHTML = '<div style="margin-top:12px"><button class="go" style="margin-bottom:10px" onclick="formPaket()">+ Buat paket baru</button>'
-      + '<select id="pFilter" onchange="gambarPaket()"><option value="">Semua status</option><option value="draf">Draf</option><option value="aktif">Dirilis</option><option value="arsip">Arsip</option></select>'
+      + '<select id="pFilter" onchange="gambarPaket()"><option value="">Semua status</option><option value="draf">Draf</option><option value="aktif">Aktif</option><option value="arsip">Arsip</option></select>'
       + '<p class="sub" id="jmlPaket"></p><div id="daftarPaket"></div></div>';
     PK.siap = true;
   }
@@ -29,8 +29,8 @@ function gambarPaket(){
   $('jmlPaket').textContent = d.length + ' paket';
   $('daftarPaket').innerHTML = d.map(function(p){
     var id = esc(p.id), tb = '';
-    if (p.status === 'draf') tb = '<button onclick="ubahStatusPaket(\'' + id + '\',\'aktif\')" style="background:#1e40af;color:#fff;border-color:#1e40af">Rilis ke murid</button><button onclick="ubahStatusPaket(\'' + id + '\',\'arsip\')">Arsipkan</button>';
-    else if (p.status === 'aktif') tb = '<button onclick="ubahStatusPaket(\'' + id + '\',\'draf\')">Tarik rilis</button>';
+    if (p.status === 'draf') tb = '<button onclick="ubahStatusPaket(\'' + id + '\',\'aktif\')" style="background:#1e40af;color:#fff;border-color:#1e40af">Aktifkan untuk murid</button><button onclick="ubahStatusPaket(\'' + id + '\',\'arsip\')">Arsipkan</button>';
+    else if (p.status === 'aktif') tb = '<button onclick="ubahStatusPaket(\'' + id + '\',\'draf\')">Nonaktifkan</button>';
     else tb = '<button onclick="ubahStatusPaket(\'' + id + '\',\'draf\')">Jadikan draf</button>';
     var edit = p.status === 'arsip' ? '' : '<button onclick="formPaket(\'' + id + '\')">Edit</button>';
     var fase = p.status === 'aktif' ? '<span class="badge b-' + (p.fase === 'buka' ? 'aktif' : 'draf') + '">' + esc(LABEL_FASE[p.fase]) + '</span>' : '';
@@ -41,7 +41,7 @@ function gambarPaket(){
   }).join('') || '<p class="sub">Belum ada paket. Tekan "Buat paket baru".</p>';
 }
 async function ubahStatusPaket(id, status){
-  var tanya = { aktif: 'Rilis paket ini? Semua murid langsung bisa melihatnya.', draf: 'Paket tidak akan terlihat oleh murid lagi. Lanjutkan?', arsip: 'Arsipkan paket ini?' };
+  var tanya = { aktif: 'Aktifkan paket ini? Paket lain yang sedang aktif otomatis dinonaktifkan. Setelah login, semua murid langsung mengerjakan paket ini.', draf: 'Paket tidak akan terlihat oleh murid lagi. Lanjutkan?', arsip: 'Arsipkan paket ini?' };
   if (!confirm(tanya[status])) return;
   var r = await api('rilisPaket', { id: id, status: status });
   if (!r.ok) return alert(r.pesan);
@@ -79,7 +79,7 @@ async function formPaket(id){
     + '<input id="pCari" placeholder="Cari soal atau materi..." oninput="gambarPilihSoal()">'
     + '<div id="pSoal" style="max-height:320px;overflow:auto;margin-bottom:10px"></div>'
     + '<button class="go" onclick="simpanPaket(\'' + esc(id || '') + '\')">Simpan paket</button>'
-    + '<p class="sub" style="margin:8px 0">Paket disimpan sebagai draf. Murid baru bisa melihatnya setelah Anda menekan "Rilis ke murid".</p>'
+    + '<p class="sub" style="margin:8px 0">Paket disimpan sebagai draf. Murid baru bisa melihatnya setelah Anda menekan "Aktifkan untuk murid".</p>'
     + '<button class="go" style="background:#fff;color:#1e40af;border:1px solid #c7d2fe" onclick="tutupModal()">Tutup</button>'
     + (id && !kunci ? '<button class="go" style="background:#fff;color:#b91c1c;border:1px solid #fecaca;margin-top:8px" onclick="hapusPaket(\'' + esc(id) + '\')">Hapus paket</button>' : '')
     + '</div>';
