@@ -116,6 +116,10 @@
   .ovTka{position:fixed;inset:0;z-index:99998;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:20px}
   .bxTka{background:#fff;border-radius:18px;max-width:400px;width:100%;padding:22px;text-align:center}.bxTka h2{margin:0;color:#0b2a5b}
   .tkaUjian{max-width:860px}
+  .tabs.lima{gap:5px}.tabs.lima button{padding:10px 2px;font-size:13px}
+  .lpTab{width:100%;border-collapse:collapse;font-size:14px}.lpTab th{background:#1e40af;color:#fff;padding:7px 6px;text-align:center;font-size:13px}.lpTab th:first-child,.lpTab td:first-child{text-align:left}
+  .lpTab td{padding:7px 6px;border-bottom:1px solid #e2e8f0;text-align:center}.lpTab td small{display:block;color:#64748b;font-size:12px}
+  .lpTotal{margin-top:8px;padding:8px 10px;background:#eff6ff;border-radius:8px;font-size:14px}
   .pwBox{position:relative;margin-bottom:10px}.pwBox input{margin-bottom:0;padding-right:50px}
   .pwEye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:auto;margin:0;padding:8px;border:0;background:none;display:flex;align-items:center}
   .tkaNamaBox{padding:13px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;font-weight:700;color:#0b2a5b;font-size:17px;margin-bottom:10px;user-select:none;-webkit-user-select:none}
@@ -166,11 +170,12 @@
     <div class="stat"><b id="sPaket">–</b><span>Paket soal</span></div>
     <div class="stat"><b id="sSim">–</b><span>Simulasi aktif</span></div>
   </div>
-  <div class="tabs" style="margin-top:16px">
+  <div class="tabs lima" style="margin-top:16px">
     <button id="gtMurid" class="on" onclick="tabGuru('murid')">Murid</button>
     <button id="gtSoal" onclick="tabGuru('soal')">Bank Soal</button>
     <button id="gtPaket" onclick="tabGuru('paket')">Paket</button>
     <button id="gtHasil" onclick="tabGuru('hasil')">Hasil</button>
+    <button id="gtLaporan" onclick="tabGuru('laporan')">Laporan</button>
   </div>
   <div id="gMurid">
     <select id="fKelas" onchange="gambarMurid()"></select>
@@ -179,6 +184,7 @@
   <div id="gSoal" class="hide"></div>
   <div id="gPaket" class="hide"></div>
   <div id="gHasil" class="hide"></div>
+  <div id="gLaporan" class="hide"></div>
 </div>
 
 <div id="vMurid" class="wrap hide">
@@ -292,11 +298,12 @@
   if (token) api('cekSesi').then(function(r){ if (r.ok) mulai(r.user); else simpanToken(''); }).catch(function(){});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
-<script src="soal.js?v=19"></script>
-<script src="paket.js?v=19"></script>
-<script src="ujian.js?v=19"></script>
-<script src="alur.js?v=19"></script>
-<script src="pwa.js?v=19"></script>
-<script src="hasil.js?v=19"></script>
+<script src="soal.js?v=20"></script>
+<script src="paket.js?v=20"></script>
+<script src="ujian.js?v=20"></script>
+<script src="alur.js?v=20"></script>
+<script src="pwa.js?v=20"></script>
+<script src="hasil.js?v=20"></script>
+<script src="laporan.js?v=20"></script>
 </body>
 </html>

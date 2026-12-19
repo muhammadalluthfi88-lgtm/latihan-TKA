@@ -49,3 +49,9 @@ Semua file berada di root (tanpa folder):
 - Login: ikon mata di kolom password untuk menampilkan atau menyembunyikan.
 - Jika paket aktif sudah pernah dikerjakan, murid melihat halaman hasil dengan tombol Kerjakan Ulang, serta ringkasan nilai tertinggi, terendah, dan rata-rata. Ringkasan yang sama tampil setelah selesai mengerjakan.
 - Perlu deploy ulang Apps Script (Paket.gs) agar ringkasan nilai muncul.
+
+## Laporan admin (tab Laporan)
+- Latihan (belajar mandiri): per paket, tiap peserta tampil nilai tertinggi, terendah, rata-rata dari semua percobaannya; di bawahnya tertinggi, terendah, rata-rata keseluruhan dari semua pengerjaan.
+- Simulasi: per paket, tiap peserta tampil hasil (nilai terbaik) dan peringkat (nilai sama = peringkat sama); di bawahnya tertinggi, terendah, rata-rata keseluruhan.
+- Filter paket dan kelas; tombol Unduh PDF (pustaka jsPDF dimuat dari cdnjs, perlu internet). Hanya pengerjaan yang sudah selesai yang dihitung.
+- Deploy ulang Apps Script: tambahkan file Laporan.gs, perbarui Code.gs.
