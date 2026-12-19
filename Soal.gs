@@ -31,6 +31,38 @@ function hapusBaris_(nama, daftarBaris) {
   daftarBaris.sort(function (a, b) { return b - a; }).forEach(function (b) { sh.deleteRow(b); });
 }
 
+/* Kunci pernyataan soal KATEGORI.
+   - Tanpa baris di sheet OPSI: kategori bawaan Benar/Salah (satu kunci, disimpan 'B' / 'S').
+   - Dengan baris di sheet OPSI: kategori bebas (mis. Fakta/Opini). Kunci boleh lebih dari satu,
+     ditulis nama atau huruf kategori dipisah koma. Disimpan sebagai huruf, mis. 'A' atau 'A,B'. */
+function kunciPernyataan_(t, mentah) {
+  const v = String(mentah || '').trim();
+  if (!v) return { err: 'kunci wajib diisi' };
+  if (!t.opsi.length) {
+    const x = v.toLowerCase();
+    if (['benar', 'b', 'true', 'ya'].indexOf(x) >= 0) return { kunci: 'B' };
+    if (['salah', 's', 'false', 'tidak'].indexOf(x) >= 0) return { kunci: 'S' };
+    return { err: 'kunci harus Benar atau Salah (atau isi kategori di sheet OPSI untuk kategori lain)' };
+  }
+  const cari = function (s) {
+    const k = s.trim().toLowerCase();
+    const o = t.opsi.filter(function (o) { return o.label.toLowerCase() === k || o.teks.toLowerCase() === k; });
+    return o.length ? o[0].label : '';
+  };
+  let hasil = [];
+  const utuh = cari(v);
+  if (utuh) hasil = [utuh];
+  else {
+    const bagian = v.split(/[,;|]/).filter(function (x) { return x.trim(); });
+    for (let i = 0; i < bagian.length; i++) {
+      const l = cari(bagian[i]);
+      if (!l) return { err: 'kategori "' + bagian[i].trim() + '" tidak ada di sheet OPSI soal ' + t.kode + ' (pilihan: ' + t.opsi.map(function (o) { return o.teks || o.label; }).join(', ') + ')' };
+      hasil.push(l);
+    }
+  }
+  return { kunci: unik_(hasil).sort().join(',') };
+}
+
 /* ---------- Validasi impor ---------- */
 function validasiImpor_(p) {
   const galat = [], mapel = petaMapel_();
@@ -74,10 +106,10 @@ function validasiImpor_(p) {
     const b = r._baris, t = peta[String(r.kode_soal || '').trim()];
     if (!t) return g('PERNYATAAN', b, 'kode_soal "' + (r.kode_soal || '') + '" tidak ada di sheet SOAL');
     if (!String(r.teks || '').trim()) return g('PERNYATAAN', b, 'teks pernyataan wajib diisi');
-    const v = String(r.kunci || '').trim().toLowerCase();
-    const kunci = ['benar', 'b', 'true', 'ya'].indexOf(v) >= 0 ? 'B' : (['salah', 's', 'false', 'tidak'].indexOf(v) >= 0 ? 'S' : '');
-    if (!kunci) return g('PERNYATAAN', b, 'kunci harus Benar atau Salah');
-    t.pernyataan.push({ urutan: Number(r.urutan) || t.pernyataan.length + 1, teks: String(r.teks).trim(), kunci: kunci });
+    if (t.tipe !== 'KATEGORI') return g('PERNYATAAN', b, 'sheet PERNYATAAN hanya untuk soal bertipe KATEGORI (soal ' + t.kode + ' bertipe ' + t.tipe + ')');
+    const hk = kunciPernyataan_(t, r.kunci);
+    if (hk.err) return g('PERNYATAAN', b, hk.err);
+    t.pernyataan.push({ urutan: Number(r.urutan) || t.pernyataan.length + 1, teks: String(r.teks).trim(), kunci: hk.kunci });
   });
 
   Object.keys(peta).forEach(function (k) {
@@ -88,8 +120,9 @@ function validasiImpor_(p) {
       t.kunci.forEach(function (x) { if (labels.indexOf(x) < 0) g('SOAL', t.baris, 'kunci ' + x + ' tidak ada di opsi soal ' + k); });
       if (t.tipe === 'PG' && t.kunci.length !== 1) g('SOAL', t.baris, 'soal PG harus punya tepat 1 kunci');
       if (t.tipe === 'MCMA' && t.kunci.length < 2) g('SOAL', t.baris, 'soal MCMA harus punya minimal 2 kunci');
-    } else if (t.tipe === 'KATEGORI' && t.pernyataan.length < 1) {
-      g('PERNYATAAN', '-', 'soal ' + k + ' perlu minimal 1 pernyataan');
+    } else if (t.tipe === 'KATEGORI') {
+      if (t.opsi.length === 1) g('OPSI', '-', 'soal KATEGORI ' + k + ' perlu minimal 2 kategori di sheet OPSI (atau kosongkan untuk Benar/Salah)');
+      if (t.pernyataan.length < 1) g('PERNYATAAN', '-', 'soal ' + k + ' perlu minimal 1 pernyataan');
     }
   });
   return { galat: galat, peta: peta };

@@ -50,16 +50,23 @@ function unduhTemplate(){
   add('SOAL', [['kode','mapel','materi','tipe','pertanyaan','gambar_url','kunci','pembahasan'],
     ['PG1','Matematika','Bilangan','PG','Hasil dari 6 x 7 adalah ...','','B','6 x 7 = 42'],
     ['MC1','Matematika','Bilangan','MCMA','Pilih semua bilangan genap.','','A,C','2 dan 4 adalah bilangan genap.'],
-    ['KT1','Bahasa Indonesia','Informasi Teks','KATEGORI','Tentukan benar atau salah setiap pernyataan.','','','Lihat teks bacaan.']]);
+    ['KT1','Bahasa Indonesia','Informasi Teks','KATEGORI','Tentukan benar atau salah setiap pernyataan.','','','Lihat teks bacaan.'],
+    ['KT2','Bahasa Indonesia','Fakta dan Opini','KATEGORI','Tentukan kategori setiap kalimat.','','','Fakta bisa dibuktikan, opini adalah pendapat.']]);
   add('OPSI', [['kode_soal','label','teks','gambar_url'],
     ['PG1','A','36',''],['PG1','B','42',''],['PG1','C','48',''],['PG1','D','54',''],
-    ['MC1','A','2',''],['MC1','B','3',''],['MC1','C','4',''],['MC1','D','5','']]);
-  add('PERNYATAAN', [['kode_soal','urutan','teks','kunci'],['KT1',1,'Pernyataan pertama','Benar'],['KT1',2,'Pernyataan kedua','Salah']]);
+    ['MC1','A','2',''],['MC1','B','3',''],['MC1','C','4',''],['MC1','D','5',''],
+    ['KT2','A','Fakta',''],['KT2','B','Opini','']]);
+  add('PERNYATAAN', [['kode_soal','urutan','teks','kunci'],['KT1',1,'Pernyataan pertama','Benar'],['KT1',2,'Pernyataan kedua','Salah'],
+    ['KT2',1,'Jakarta adalah ibu kota Indonesia.','Fakta'],
+    ['KT2',2,'Menurut saya Jakarta kota paling indah.','Opini'],
+    ['KT2',3,'Hujan deras menyebabkan banjir, dan itu sangat menyedihkan.','Fakta, Opini']]);
   add('PETUNJUK', [['Petunjuk pengisian'],
     ['1. Hapus baris contoh (PG1, MC1, KT1) sebelum mengisi soal sendiri.'],
     ['2. kode: bebas tapi unik, menghubungkan sheet SOAL dengan OPSI dan PERNYATAAN.'],
     ['3. mapel: Bahasa Indonesia atau Matematika. tipe: PG, MCMA, atau KATEGORI.'],
-    ['4. kunci PG: satu huruf (B). kunci MCMA: huruf dipisah koma (A,C). KATEGORI: kosongkan, kunci ada di sheet PERNYATAAN (Benar/Salah).'],
+    ['4. kunci PG: satu huruf (B). kunci MCMA: huruf dipisah koma (A,C). KATEGORI: kosongkan, kunci ada di sheet PERNYATAAN.'],
+    ['4a. KATEGORI Benar/Salah: tidak perlu isi sheet OPSI; kunci pernyataan cukup Benar atau Salah.'],
+    ['4b. KATEGORI bebas (mis. Fakta/Opini): isi kategorinya di sheet OPSI (label A, B, ... dan teks), minimal 2. Kunci pernyataan = nama atau huruf kategori. Boleh lebih dari satu, dipisah koma (Fakta, Opini).'],
     ['5. Gambar: unggah ke Google Drive, atur "Siapa saja yang memiliki link", tempel link-nya di kolom gambar_url.'],
     ['6. Maksimal 200 soal per impor.']]);
   XLSX.writeFile(wb, 'template-bank-soal.xlsx');
@@ -117,11 +124,15 @@ async function konfirmasiImpor(btn){
 function tutupModal(){ var m = $('modal'); if (m) m.remove(); }
 async function bukaDetail(id){
   var d = await api('detailSoal', { id: id }); if (!d.ok) return alert(d.pesan);
-  var s = d.soal, kunciAda = s.tipe !== 'KATEGORI';
+  var s = d.soal, kunciAda = s.tipe !== 'KATEGORI', kat = s.tipe === 'KATEGORI', katBebas = kat && d.opsi.length > 0;
+  var namaKat = function(k){
+    if (!katBebas) return k === 'B' ? 'Benar' : 'Salah';
+    return String(k).split(',').map(function(l){ var o = d.opsi.filter(function(x){ return x.label === l; })[0]; return o ? o.teks : l; }).join(' + ');
+  };
   var h = '<div class="card" style="max-width:640px;margin:0 auto"><h1>' + esc(TIPE[s.tipe]) + ' · ' + esc(s.mapel) + '</h1>'
     + gbr(s.gambar_url) + '<p style="white-space:pre-wrap">' + esc(s.pertanyaan) + '</p>'
-    + d.opsi.map(function(o){ return '<div class="row" style="' + (o.benar ? 'border:2px solid #16a34a' : '') + '">' + esc(o.label) + '. ' + esc(o.teks) + (o.benar ? ' ✓' : '') + gbr(o.gambar_url) + '</div>'; }).join('')
-    + d.pernyataan.map(function(p){ return '<div class="row">' + esc(p.urutan) + '. ' + esc(p.teks) + ' — <b>' + (p.kunci === 'B' ? 'Benar' : 'Salah') + '</b></div>'; }).join('')
+    + (kat ? (katBebas ? '<p class="sub">Kategori: ' + d.opsi.map(function(o){ return esc(o.label) + '. ' + esc(o.teks); }).join(' | ') + '</p>' : '<p class="sub">Kategori: Benar | Salah</p>') : d.opsi.map(function(o){ return '<div class="row" style="' + (o.benar ? 'border:2px solid #16a34a' : '') + '">' + esc(o.label) + '. ' + esc(o.teks) + (o.benar ? ' ✓' : '') + gbr(o.gambar_url) + '</div>'; }).join(''))
+    + d.pernyataan.map(function(p){ return '<div class="row">' + esc(p.urutan) + '. ' + esc(p.teks) + ' — <b>' + esc(namaKat(p.kunci)) + '</b></div>'; }).join('')
     + '<h2>Edit soal</h2>'
     + '<textarea id="eTanya" rows="4" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;margin-bottom:10px">' + esc(s.pertanyaan) + '</textarea>'
     + '<input id="eMateri" placeholder="Materi" value="' + esc(s.materi) + '">'
