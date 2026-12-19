@@ -126,7 +126,7 @@ function bukaUjian(p){
     if ((c[id] || '') !== (UJ.jwb[id] || '')) { if (c[id]) UJ.jwb[id] = c[id]; else delete UJ.jwb[id]; UJ.kotor[id] = true; }
   });
   var nama = (ALUR.id && ALUR.id.nama) || (ALUR.user && ALUR.user.nama) || '';
-  $('vUjian').innerHTML = headerTka('<div class="tkaPeserta"><small>Peserta</small><b>' + esc(nama) + '</b></div><div class="tkaTimer"><small>Sisa Waktu</small><b id="uTimer" class="timer"></b></div>', p.nama)
+  $('vUjian').innerHTML = headerTka('<div class="tkaPeserta"><small>Peserta</small><b>' + esc(nama) + '</b></div><div class="tkaTimer"><small>Sisa Waktu</small><b id="uTimer" class="timer"></b></div><button class="tkaBtnDaftar" onclick="bukaDaftar()">☰ Daftar Soal</button>', p.nama)
     + '<div class="tkaUjian"><div class="tkaKiri">'
     + '<div class="tkaBarSoal"><div><b id="uNo"></b> <span id="uInfo" class="sub" style="margin:0"></span></div><div class="tkaFz"><button onclick="ubahFz(-1)">A−</button><button onclick="ubahFz(1)">A+</button></div></div>'
     + '<div id="uSoal" class="card tkaSoal"></div>'
@@ -134,9 +134,11 @@ function bukaUjian(p){
     + '<label class="raguLbl"><input type="checkbox" id="uRagu" onchange="toggleRagu()"> Ragu-ragu</label>'
     + '<button id="uNext">Berikutnya ›</button></div>'
     + '<div style="text-align:center"><span id="uSimpan" class="sub" style="margin:0"></span></div></div>'
-    + '<div class="tkaSamping"><div class="card"><b>Daftar Soal</b><div id="uGrid" class="grid" style="margin-top:10px"></div>'
+    + '</div>'
+    + '<div id="uDaftar" class="drDaftar" onclick="if(event.target===this)tutupDaftar()"><div class="drPanel"><div class="drHead"><b>Daftar Soal</b><button onclick="tutupDaftar()">✕</button></div>'
+    + '<div id="uGrid" class="drList"></div>'
     + '<div class="legenda"><span><i class="lg jawab"></i>Dijawab</span><span><i class="lg ragu"></i>Ragu-ragu</span><span><i class="lg"></i>Belum</span></div>'
-    + '<button class="go" style="margin-top:12px" onclick="akhiriUjian()">Selesai &amp; Kumpulkan</button></div></div></div>';
+    + '</div></div>';
   lihat('vUjian'); window.scrollTo(0, 0);
   tampilSoal(); detak(); UJ.timer = setInterval(detak, 1000);
   window.onbeforeunload = function(){ return 'Pengerjaan sedang berjalan.'; };
@@ -151,13 +153,22 @@ function tampilSoal(){
   $('uSoal').innerHTML = lencanaJenis(s) + '<p style="white-space:pre-wrap;margin-top:0">' + esc(s.pertanyaan) + '</p>' + gbr(s.gambar)
     + (s.tipe === 'KATEGORI' ? htmlKategori(s) : htmlOpsi(s));
   $('uPrev').disabled = UJ.i === 0;
-  var nx = $('uNext'); nx.textContent = akhir ? 'Selesai ›' : 'Berikutnya ›'; nx.onclick = function(){ akhir ? akhiriUjian() : pindah(1); };
+  var nx = $('uNext'); nx.textContent = akhir ? 'Selesai' : 'Berikutnya ›'; nx.className = akhir ? 'btnSelesai' : ''; nx.onclick = function(){ akhir ? akhiriUjian() : pindah(1); };
   $('uRagu').checked = !!UJ.ragu[s.id];
   $('uGrid').innerHTML = UJ.s.soal.map(function(x, k){
     var cls = (UJ.ragu[x.id] ? 'ragu ' : (UJ.jwb[x.id] ? 'jawab ' : '')) + (k === UJ.i ? 'skrg' : '');
-    return '<button class="' + cls + '" onclick="ke(' + k + ')">' + (k + 1) + '</button>';
+    return '<button class="dRow ' + cls + '" onclick="keDaftar(' + k + ')"><b>' + (k + 1) + '</b><span>' + (esc(ringkasJawab(x)) || '–') + '</span>' + (UJ.ragu[x.id] ? '<em>ragu</em>' : '') + '</button>';
   }).join('');
 }
+function ringkasJawab(s){
+  var j = UJ.jwb[s.id]; if (!j) return '';
+  if (s.tipe === 'KATEGORI') return Object.keys(parseMap(j)).length + '/' + s.pernyataan.length;
+  var pil = String(j).split(',');
+  return s.opsi.map(function(o, k){ return pil.indexOf(o.label) >= 0 ? String.fromCharCode(65 + k) : ''; }).filter(String).join(', ');
+}
+function bukaDaftar(){ $('uDaftar').classList.add('on'); }
+function tutupDaftar(){ var d = $('uDaftar'); if (d) d.classList.remove('on'); }
+function keDaftar(k){ tutupDaftar(); ke(k); }
 function toggleRagu(){
   var s = UJ.s.soal[UJ.i];
   if ($('uRagu').checked) UJ.ragu[s.id] = 1; else delete UJ.ragu[s.id];
@@ -173,12 +184,13 @@ function akhiriUjian(){
   var kosong = UJ.s.soal.length - jumlahTerjawab(), ragu = jumlahRagu();
   bersihOverlay();
   var d = document.createElement('div'); d.id = 'ovKumpul'; d.className = 'ovTka';
-  d.innerHTML = '<div class="bxTka"><h2>Kumpulkan jawaban?</h2>'
+  d.innerHTML = '<div class="bxTka"><h2>Konfirmasi Selesai Tes</h2>'
     + '<div class="stats" style="grid-template-columns:repeat(3,1fr);margin:12px 0">' + kotakStat(jumlahTerjawab(), 'Terjawab') + kotakStat(kosong, 'Belum dijawab') + kotakStat(ragu, 'Ragu-ragu') + '</div>'
     + ((kosong || ragu) ? '<p style="color:#b45309;font-size:14px;margin:0 0 12px">Masih ada soal yang belum dijawab atau ditandai ragu-ragu.</p>' : '')
-    + '<p class="sub">Setelah dikumpulkan, jawaban tidak bisa diubah lagi.</p>'
-    + '<button class="go" id="kYa">Ya, Kumpulkan</button><button class="go putih" id="kTidak">Periksa Lagi</button></div>';
+    + '<label class="cekYakin"><input type="checkbox" id="kCek"><span>Saya yakin telah menyelesaikan tes ini dan jawaban tidak dapat diubah lagi.</span></label>'
+    + '<div class="aksiKonfirm"><button class="btnMerah" id="kTidak">Kembali</button><button class="btnHijau" id="kYa" disabled>Selesai Tes</button></div></div>';
   document.body.appendChild(d);
+  $('kCek').onchange = function(){ $('kYa').disabled = !this.checked; };
   $('kTidak').onclick = function(){ d.remove(); };
-  $('kYa').onclick = function(){ d.remove(); kumpulkan(false); };
+  $('kYa').onclick = function(){ if (!$('kCek').checked) return; d.remove(); kumpulkan(false); };
 }

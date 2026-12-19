@@ -40,6 +40,6 @@ Semua file berada di root (tanpa folder):
 ## Alur peserta ala TKA (Tahap 6)
 - Guru: tab **Paket** → **Aktifkan untuk murid**. Hanya satu paket aktif; mengaktifkan paket lain otomatis menonaktifkan yang sebelumnya dan membuat **token baru** (disimpan di sheet PENGATURAN, kunci `token_ujian`; boleh diganti manual).
 - Murid: login → (langsung ke paket aktif) → isi Data Peserta (nama & tanggal lahir, tidak diperiksa) → ketik token yang tampil di halaman → mengerjakan soal.
-- Layar soal: sisa waktu, daftar soal berwarna (dijawab/ragu-ragu), tombol Ragu-ragu, ukuran huruf A−/A+, konfirmasi sebelum mengumpulkan.
+- Layar soal: sisa waktu, tombol "Daftar Soal" di kanan atas (panel tersembunyi berisi nomor, jawaban terpilih, dan tanda ragu-ragu), tombol Ragu-ragu, ukuran huruf A−/A+. Tombol Berikutnya di soal terakhir berubah menjadi Selesai (hijau), lalu muncul konfirmasi: centang pernyataan, tombol Selesai Tes (hijau) atau Kembali (merah).
 - Selesai: nilai tampil dengan tombol **Kerjakan Lagi** (mengulang, tetap lewat token) dan pembahasan. Batas percobaan paket (jika diisi) tetap berlaku.
 - Setelah mengganti kode Apps Script: Deploy → Manage deployments → Edit → New version.
