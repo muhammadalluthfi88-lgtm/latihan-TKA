@@ -33,8 +33,8 @@ function hapusBaris_(nama, daftarBaris) {
 
 /* Kunci pernyataan soal KATEGORI.
    - Tanpa baris di sheet OPSI: kategori bawaan Benar/Salah (satu kunci, disimpan 'B' / 'S').
-   - Dengan baris di sheet OPSI: kategori bebas (mis. Fakta/Opini). Kunci boleh lebih dari satu,
-     ditulis nama atau huruf kategori dipisah koma. Disimpan sebagai huruf, mis. 'A' atau 'A,B'. */
+   - Dengan baris di sheet OPSI: kategori bebas (mis. Fakta/Opini). Setiap pernyataan hanya boleh
+     satu kunci (nama atau huruf kategori). Disimpan sebagai satu huruf, mis. 'A'. */
 function kunciPernyataan_(t, mentah) {
   const v = String(mentah || '').trim();
   if (!v) return { err: 'kunci wajib diisi' };
@@ -60,7 +60,9 @@ function kunciPernyataan_(t, mentah) {
       hasil.push(l);
     }
   }
-  return { kunci: unik_(hasil).sort().join(',') };
+  hasil = unik_(hasil);
+  if (hasil.length > 1) return { err: 'kunci hanya boleh satu kategori per pernyataan (soal ' + t.kode + ')' };
+  return { kunci: hasil[0] };
 }
 
 /* ---------- Validasi impor ---------- */

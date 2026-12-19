@@ -70,7 +70,7 @@ function unduhTemplate(){
     ['3. mapel: Bahasa Indonesia atau Matematika. tipe: PG, MCMA, atau KATEGORI.'],
     ['4. kunci PG: satu huruf (B). kunci MCMA: huruf dipisah koma (A,C). KATEGORI: kosongkan, kunci ada di sheet PERNYATAAN.'],
     ['4a. KATEGORI Benar/Salah: tidak perlu isi sheet OPSI; kunci pernyataan cukup Benar atau Salah.'],
-    ['4b. KATEGORI bebas (mis. Fakta/Opini): isi kategorinya di sheet OPSI (label A, B, ... dan teks), minimal 2. Kunci pernyataan = nama atau huruf kategori. Boleh lebih dari satu, dipisah koma (Fakta, Opini).'],
+    ['4b. KATEGORI bebas (mis. Fakta/Opini): isi kategorinya di sheet OPSI (label A, B, ... dan teks), minimal 2. Kunci pernyataan = nama atau huruf kategori. Hanya satu kategori per pernyataan (murid memilih satu).'],
     ['5. Gambar: unggah ke Google Drive, atur "Siapa saja yang memiliki link", tempel link-nya di kolom gambar_url.'],
     ['6. Maksimal 200 soal per impor.']]);
   XLSX.writeFile(wb, 'template-bank-soal.xlsx');

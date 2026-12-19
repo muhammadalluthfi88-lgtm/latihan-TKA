@@ -74,9 +74,9 @@ function htmlOpsi(s){
   }).join('');
 }
 function daftarKat(s){ return s.kategori || [{ label: 'B', teks: 'Benar' }, { label: 'S', teks: 'Salah' }]; }
-// Tabel: baris = pernyataan, kolom = kategori. Kategori bebas boleh lebih dari satu (kotak); Benar/Salah satu pilihan (bulat).
+// Tabel: baris = pernyataan, kolom = kategori. Setiap pernyataan hanya bisa memilih satu kategori (tombol bulat).
 function htmlKategori(s){
-  var map = parseMap(UJ.jwb[s.id]), kat = daftarKat(s), tp = s.kategori ? 'KMP' : 'BS';
+  var map = parseMap(UJ.jwb[s.id]), kat = daftarKat(s), tp = 'BS';
   return '<div class="tabelkat"><table class="tkat"><thead><tr><th>Pernyataan</th>' + kat.map(function(k){ return '<th>' + esc(k.teks) + '</th>'; }).join('') + '</tr></thead><tbody>'
     + s.pernyataan.map(function(p){
       var cur = String(map[p.urutan] || '').split(',');
@@ -84,8 +84,7 @@ function htmlKategori(s){
         + kat.map(function(k){
           return '<td class="c" onclick="pilihKat(\'' + esc(s.id) + '\',' + Number(p.urutan) + ',\'' + esc(k.label) + '\')">' + ind(tp, cur.indexOf(k.label) >= 0) + '</td>';
         }).join('') + '</tr>';
-    }).join('') + '</tbody></table></div>'
-    + (s.kategori ? '<p class="sub" style="margin:8px 0 0">Satu pernyataan boleh memiliki lebih dari satu kategori.</p>' : '');
+    }).join('') + '</tbody></table></div>';
 }
 function soalById(id){ return UJ.s.soal.filter(function(s){ return s.id === id; })[0]; }
 function pilihOpsi(id, label){
@@ -96,8 +95,7 @@ function pilihOpsi(id, label){
 }
 function pilihKat(id, urutan, label){
   var s = soalById(id), map = parseMap(UJ.jwb[id]), cur = String(map[urutan] || '').split(',').filter(String);
-  if (s.kategori) { var i = cur.indexOf(label); if (i >= 0) cur.splice(i, 1); else cur.push(label); }
-  else cur = cur[0] === label ? [] : [label];
+  cur = cur[0] === label ? [] : [label]; // satu pernyataan = satu kategori
   if (cur.length) map[urutan] = cur.sort().join(','); else delete map[urutan];
   setJawaban(id, Object.keys(map).length ? JSON.stringify(map) : '');
 }
@@ -203,7 +201,7 @@ function htmlReview(r){
     var tanda = s.kosong ? '<span class="badge b-draf">Kosong</span>' : (s.skor === 1 ? '<span class="badge b-aktif">Benar</span>' : '<span class="badge b-nonaktif">' + (s.skor > 0 ? 'Sebagian' : 'Salah') + '</span>');
     var isi;
     if (s.tipe === 'KATEGORI') {
-      var ans = parseMap(s.jawaban), kat = s.kategori || [{ label: 'B', teks: 'Benar' }, { label: 'S', teks: 'Salah' }], tp = s.kategori ? 'KMP' : 'BS';
+      var ans = parseMap(s.jawaban), kat = s.kategori || [{ label: 'B', teks: 'Benar' }, { label: 'S', teks: 'Salah' }], tp = 'BS';
       isi = '<div class="tabelkat"><table class="tkat"><thead><tr><th>Pernyataan</th>' + kat.map(function(k){ return '<th>' + esc(k.teks) + '</th>'; }).join('') + '</tr></thead><tbody>'
         + s.pernyataan.map(function(p){
           var cur = String(ans[p.urutan] || '').split(','), key = p.kunci.split(',');
