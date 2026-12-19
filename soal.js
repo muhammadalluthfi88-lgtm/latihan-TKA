@@ -3,9 +3,12 @@ var BS = { soal: [], siap: false, impor: null };
 var TIPE = { PG: 'Pilihan Ganda', MCMA: 'PG Kompleks', KATEGORI: 'Kategori' };
 
 function tabGuru(t){
-  $('gMurid').className = t === 'murid' ? '' : 'hide'; $('gSoal').className = t === 'soal' ? '' : 'hide';
-  $('gtMurid').className = t === 'murid' ? 'on' : ''; $('gtSoal').className = t === 'soal' ? 'on' : '';
+  ['murid', 'soal', 'paket'].forEach(function(x){
+    var k = x.charAt(0).toUpperCase() + x.slice(1);
+    $('g' + k).className = t === x ? '' : 'hide'; $('gt' + k).className = t === x ? 'on' : '';
+  });
   if (t === 'soal') muatSoal();
+  if (t === 'paket') muatPaket();
 }
 function gbr(u){ return u && /^https:/.test(u) ? '<img src="' + esc(u) + '" style="max-width:100%;border-radius:8px;margin:6px 0" loading="lazy">' : ''; }
 function kotak(h, c){ return '<div class="row" style="border-left:4px solid ' + (c === 'err' ? '#b91c1c' : '#15803d') + '">' + h + '</div>'; }

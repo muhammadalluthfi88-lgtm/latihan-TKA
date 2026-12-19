@@ -18,7 +18,15 @@ const ROUTE = {
   simpanSoal:    function (d, token) { return apiSimpanSoal(token, d); },
   hapusSoal:     function (d, token) { return apiHapusSoal(token, d.id); },
   validasiImpor: function (d, token) { return apiValidasiImpor(token, d.payload); },
-  imporSoal:     function (d, token) { return apiImporSoal(token, d.payload); }
+  imporSoal:     function (d, token) { return apiImporSoal(token, d.payload); },
+  // Paket soal (guru)
+  daftarPaket:   function (d, token) { return apiDaftarPaket(token); },
+  detailPaket:   function (d, token) { return apiDetailPaket(token, d.id); },
+  simpanPaket:   function (d, token) { return apiSimpanPaket(token, d); },
+  rilisPaket:    function (d, token) { return apiRilisPaket(token, d.id, d.status); },
+  hapusPaket:    function (d, token) { return apiHapusPaket(token, d.id); },
+  // Paket soal (murid)
+  paketMurid:    function (d, token) { return apiPaketMurid(token); }
 };
 
 function doGet() {

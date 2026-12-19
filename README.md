@@ -2,11 +2,12 @@
 
 Semua file berada di root (tanpa folder):
 - index.html, soal.js, config.js, sw.js, manifest.json, icon-*.png → tampilan PWA (GitHub Pages)
+- paket.js → tab Paket (guru) dan daftar paket (murid)
 - *.gs, appsscript.json → kode Google Apps Script (API)
 
 ## A. Backend (Apps Script)
 1. Buat Spreadsheet baru → Ekstensi → Apps Script.
-2. Buat file: Config.gs, Database.gs, Auth.gs, Code.gs (file .gs di root). Samakan appsscript.json
+2. Buat file: Config.gs, Database.gs, Auth.gs, Code.gs, Murid.gs, Soal.gs, Paket.gs (file .gs di root). Samakan appsscript.json
    (Project Settings → centang "Show appsscript.json").
 3. Jalankan `setupDatabase` → beri izin → catat password admin di Execution log.
 4. Jalankan `pasangBackupHarian` (sekali). Opsional: `buatMuridUji`.
@@ -22,3 +23,9 @@ Semua file berada di root (tanpa folder):
 ## Update
 - Kode Apps Script berubah: Deploy → Manage deployments → Edit → New version (URL tetap).
 - Tampilan berubah: commit ke GitHub; jika tampilan lama masih muncul, naikkan `CACHE` di sw.js.
+
+## Merilis paket soal ke murid (Tahap 4)
+1. Login Guru/Admin → tab **Paket** → **Buat paket baru** → isi nama, jenis, durasi, jadwal, lalu centang soal → Simpan (status: Draf).
+2. Tekan **Rilis ke murid**. Murid langsung melihatnya di menu Latihan atau Simulasi. **Tarik rilis** menyembunyikannya lagi.
+3. Simulasi wajib punya waktu mulai & selesai. Paket yang sudah dikerjakan murid: soal dan durasinya dikunci.
+4. Setelah mengganti kode Apps Script: Deploy → Manage deployments → Edit → New version.

@@ -37,6 +37,7 @@
   .badge{font-size:11px;padding:2px 8px;border-radius:99px;margin-left:6px}
   .b-aktif{background:#dcfce7;color:#166534}.b-nonaktif{background:#fee2e2;color:#991b1b}
   .row button{padding:7px 12px;margin-right:6px;border:1px solid #c7d2fe;background:#fff;border-radius:8px;font-size:13px}
+  .b-draf{background:#fef3c7;color:#92400e}.b-arsip{background:#e2e8f0;color:#475569}
   .hide{display:none}
 </style>
 </head>
@@ -66,12 +67,14 @@
   <div class="tabs" style="margin-top:16px">
     <button id="gtMurid" class="on" onclick="tabGuru('murid')">Murid</button>
     <button id="gtSoal" onclick="tabGuru('soal')">Bank Soal</button>
+    <button id="gtPaket" onclick="tabGuru('paket')">Paket</button>
   </div>
   <div id="gMurid">
     <select id="fKelas" onchange="gambarMurid()"></select>
     <div id="daftar"></div>
   </div>
   <div id="gSoal" class="hide"></div>
+  <div id="gPaket" class="hide"></div>
 </div>
 
 <div id="vMurid" class="wrap hide">
@@ -84,8 +87,8 @@
   </div>
   <h2>Menu utama</h2>
   <div class="menu">
-    <button onclick="segera()">Latihan<small>Belajar mandiri</small></button>
-    <button onclick="segera()">Simulasi<small>Ujian terjadwal</small></button>
+    <button onclick="bukaPaketMurid('latihan')">Latihan<small>Belajar mandiri</small></button>
+    <button onclick="bukaPaketMurid('simulasi')">Simulasi<small>Ujian terjadwal</small></button>
     <button onclick="segera()">Riwayat<small>Hasil pengerjaan</small></button>
     <button onclick="segera()">Perkembangan<small>Grafik nilai</small></button>
   </div>
@@ -175,5 +178,6 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 <script src="soal.js"></script>
+<script src="paket.js"></script>
 </body>
 </html>

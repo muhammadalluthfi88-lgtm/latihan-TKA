@@ -1,5 +1,5 @@
 // Service worker sederhana: simpan cangkang aplikasi; permintaan API tidak pernah di-cache.
-const CACHE = 'tka-v6';
+const CACHE = 'tka-v7';
 const ASET = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASET))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
