@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1e40af">
+<title>Aplikasi TKA SD Kelas 6</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,sans-serif;background:#eef2ff;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px}
+  .card{background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(30,64,175,.15);padding:24px;width:100%;max-width:380px}
+  h1{font-size:20px;margin:0 0 4px;color:#1e3a8a} p.sub{margin:0 0 16px;color:#64748b;font-size:14px}
+  .tabs{display:flex;gap:8px;margin-bottom:12px}
+  .tabs button{flex:1;padding:10px;border:1px solid #c7d2fe;background:#fff;border-radius:10px;font-size:15px}
+  .tabs button.on{background:#1e40af;color:#fff;border-color:#1e40af}
+  input{width:100%;padding:12px;margin-bottom:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px}
+  .go{width:100%;padding:13px;border:0;border-radius:10px;background:#1e40af;color:#fff;font-size:16px}
+  .go:disabled{opacity:.6} #pesan{margin-top:12px;font-size:14px;min-height:20px}
+  .err{color:#b91c1c}.ok{color:#15803d}
+</style>
+</head>
+<body>
+<div class="card">
+  <div id="vLogin">
+    <h1>Aplikasi TKA SD Kelas 6</h1>
+    <p class="sub">UPT SD Negeri 164 Gresik</p>
+    <div class="tabs">
+      <button id="tMurid" class="on" onclick="pilih('murid')">Murid</button>
+      <button id="tAdmin" onclick="pilih('admin')">Guru/Admin</button>
+    </div>
+    <input id="u" placeholder="Username" autocomplete="username" autocapitalize="none">
+    <input id="p" type="password" placeholder="Password" autocomplete="current-password">
+    <button class="go" id="btn" onclick="masuk()">Masuk</button>
+  </div>
+  <div id="vHome" style="display:none">
+    <h1 id="halo"></h1>
+    <p class="sub" id="info"></p>
+    <button class="go" onclick="keluar()">Keluar</button>
+  </div>
+  <div id="pesan"></div>
+</div>
+<script>
+  // GANTI dengan URL Web App Apps Script (berakhiran /exec)
+  var API_URL = 'https://script.google.com/macros/s/AKfycby62F7pFOAgrXxg5vGe2xIPb_52rHioIuOQPcmooXnoEciidOFMNE0LOQ9-TTl2C1mG/exec';
+
+  var peran = 'murid', token = '';
+  try { token = localStorage.getItem('tka_token') || ''; } catch (e) {}
+  function $(id){ return document.getElementById(id); }
+  function tampilPesan(t, ok){ $('pesan').className = ok ? 'ok' : 'err'; $('pesan').textContent = t || ''; }
+  function pilih(r){ peran = r; $('tMurid').className = r==='murid'?'on':''; $('tAdmin').className = r==='admin'?'on':''; }
+
+  // text/plain menghindari preflight CORS pada Apps Script
+  async function api(aksi, data){
+    var r = await fetch(API_URL, {
+      method: 'POST',
+      headers: {'Content-Type': 'text/plain;charset=utf-8'},
+      body: JSON.stringify({aksi: aksi, token: token, data: data || {}})
+    });
+    return r.json();
+  }
+  function simpanToken(t){ token = t; try { t ? localStorage.setItem('tka_token', t) : localStorage.removeItem('tka_token'); } catch (e) {} }
+  function tampilHome(user){
+    $('vLogin').style.display = 'none'; $('vHome').style.display = 'block';
+    $('halo').textContent = 'Selamat datang, ' + user.nama;
+    $('info').textContent = (user.peran==='admin' ? 'Guru/Admin' : 'Murid kelas ' + user.kelas) + ' · Login berhasil (uji Tahap 1)';
+  }
+  async function masuk(){
+    $('btn').disabled = true; tampilPesan('Memeriksa...', true);
+    try {
+      var r = await api('login', {username: $('u').value, password: $('p').value, peran: peran});
+      if (!r.ok) tampilPesan(r.pesan, false);
+      else { simpanToken(r.token); $('p').value = ''; tampilPesan('', true); tampilHome(r.user); }
+    } catch (e) { tampilPesan('Gagal terhubung ke server. Periksa koneksi atau API_URL.', false); }
+    $('btn').disabled = false;
+  }
+  async function keluar(){
+    try { await api('logout'); } catch (e) {}
+    simpanToken('');
+    $('vHome').style.display = 'none'; $('vLogin').style.display = 'block'; tampilPesan('', true);
+  }
+  if (token) api('cekSesi').then(function(r){ if (r.ok) tampilHome(r.user); else simpanToken(''); }).catch(function(){});
+  $('p').addEventListener('keydown', function(e){ if (e.key === 'Enter') masuk(); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
