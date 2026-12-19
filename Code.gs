@@ -29,6 +29,7 @@ const ROUTE = {
   paketMurid:    function (d, token) { return apiPaketMurid(token); },
   paketAktif:    function (d, token) { return apiPaketAktif(token); },
   laporan:       function (d, token) { return apiLaporan(token, d); },
+  dataKartu:     function (d, token) { return apiDataKartu(token, d); },
   // Pengerjaan soal (murid)
   mulaiSesi:     function (d, token) { return apiMulaiSesi(token, d.idPaket); },
   ambilSesi:     function (d, token) { return apiAmbilSesi(token, d.idSesi); },

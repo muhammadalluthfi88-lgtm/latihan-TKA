@@ -55,3 +55,9 @@ Semua file berada di root (tanpa folder):
 - Simulasi: per paket, tiap peserta tampil hasil (nilai terbaik) dan peringkat (nilai sama = peringkat sama); di bawahnya tertinggi, terendah, rata-rata keseluruhan.
 - Filter paket dan kelas; tombol Unduh PDF (pustaka jsPDF dimuat dari cdnjs, perlu internet). Hanya pengerjaan yang sudah selesai yang dihitung.
 - Deploy ulang Apps Script: tambahkan file Laporan.gs, perbarui Code.gs.
+
+## Cetak kartu login peserta (tab Murid)
+- Tombol **Cetak Kartu Login Peserta**: A4, 10 kartu per halaman (2 x 5) dengan garis potong putus-putus; desain mengikuti Cetak_Kartu_Peserta.pdf (logo di logo-sekolah.jpg).
+- Password murid hanya tersimpan sebagai hash, jadi kartu dibuat dari kolom password di sheet IMPOR_MURID (selama belum dibersihkan). Reset password lewat aplikasi ikut memperbarui kolom itu agar kartu tetap cocok.
+- Judul, subjudul, dan tahun kartu bisa diubah di sheet PENGATURAN: kunci kartu_judul, kartu_subjudul, kartu_tahun (jika belum ada, tambahkan barisnya; bawaan: KARTU LOGIN, LATIHAN TKA UPT SDN 164 GRESIK, 2027).
+- Cetak: tombol Cetak / Simpan PDF membuka dialog cetak browser; pilih A4, skala 100%, matikan header dan footer.

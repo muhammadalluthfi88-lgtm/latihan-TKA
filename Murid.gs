@@ -96,6 +96,7 @@ function apiResetPasswordMurid(token, id) {
   if (!m) throw new Error('Murid tidak ditemukan.');
   const pw = passwordMurid_(6), salt = buatSalt_();
   ubah_('MURID', m._baris, { salt: salt, password_hash: hashPassword_(pw, salt) });
+  catatPasswordKartu_(m.username, pw);   // jaga kartu login tetap cocok dengan password terbaru
   return { ok: true, username: m.username, password: pw };
 }
 
@@ -111,4 +112,48 @@ function apiRingkasanMurid(token) {
     tertinggi: jumlah ? Math.max.apply(null, nilai) : 0,
     terakhir: jumlah ? nilai[jumlah - 1] : 0
   };
+}
+
+
+/* ---------- Kartu login peserta ----------
+   Password murid hanya tersimpan sebagai hash. Teks aslinya hanya ada di kolom password sheet IMPOR_MURID
+   (selama belum dibersihkan), jadi kartu dibuat dari sheet itu. */
+function catatPasswordKartu_(username, pw) {
+  try {
+    const sh = getSS_().getSheetByName('IMPOR_MURID');
+    if (!sh || sh.getLastRow() < 2) return;
+    const data = sh.getRange(2, 3, sh.getLastRow() - 1, 1).getValues();
+    for (let i = 0; i < data.length; i++) {
+      if (String(data[i][0]).trim().toLowerCase() === String(username).toLowerCase()) { sh.getRange(i + 2, 4).setValue(pw); return; }
+    }
+  } catch (e) { /* tidak mengganggu reset */ }
+}
+function pengaturanKartu_() {
+  const ambil = function (k, d) { const r = cari_('PENGATURAN', 'kunci', k); return r && String(r.nilai).trim() ? String(r.nilai).trim() : d; };
+  return { judul: ambil('kartu_judul', 'KARTU LOGIN'), subjudul: ambil('kartu_subjudul', 'LATIHAN TKA UPT SDN 164 GRESIK'), tahun: ambil('kartu_tahun', '2027') };
+}
+function apiDataKartu(token, d) {
+  wajibPeran_(token, 'admin');
+  d = d || {};
+  const murid = {};
+  bacaSemua_('MURID').forEach(function (m) { murid[String(m.username).toLowerCase()] = m; });
+  const sh = getSS_().getSheetByName('IMPOR_MURID');
+  const kartu = [], ada = {};
+  if (sh && sh.getLastRow() > 1) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues().forEach(function (r) {
+      const user = String(r[2]).trim(), pw = String(r[3]).trim(), m = murid[user.toLowerCase()];
+      if (!user || !pw || !m || String(m.status) !== 'aktif') return;
+      ada[user.toLowerCase()] = true;
+      if (d.kelas && String(m.kelas) !== String(d.kelas)) return;
+      kartu.push({ nama: m.nama, kelas: m.kelas, username: m.username, password: pw });
+    });
+  }
+  const tanpa = [];
+  Object.keys(murid).forEach(function (u) {
+    const m = murid[u];
+    if (String(m.status) !== 'aktif' || ada[u]) return;
+    if (d.kelas && String(m.kelas) !== String(d.kelas)) return;
+    tanpa.push(m.nama);
+  });
+  return { ok: true, kartu: kartu, tanpaPassword: tanpa, pengaturan: pengaturanKartu_() };
 }

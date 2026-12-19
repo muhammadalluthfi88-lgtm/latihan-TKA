@@ -31,5 +31,8 @@ const PENGATURAN_AWAL = [
   ['nama_sekolah', APP.SEKOLAH, 'Nama sekolah'],
   ['kelas_tersedia', '6-A,6-B', 'Daftar kelas'],
   ['peringatan_getar', 'TRUE', 'Getar saat murid keluar halaman ujian'],
-  ['skor_parsial_mcma', 'FALSE', 'Skor parsial untuk soal MCMA']
+  ['skor_parsial_mcma', 'FALSE', 'Skor parsial untuk soal MCMA'],
+  ['kartu_judul', 'KARTU LOGIN', 'Judul kartu login peserta'],
+  ['kartu_subjudul', 'LATIHAN TKA UPT SDN 164 GRESIK', 'Subjudul kartu login'],
+  ['kartu_tahun', '2027', 'Tahun pada kartu login']
 ];
