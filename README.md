@@ -43,3 +43,9 @@ Semua file berada di root (tanpa folder):
 - Layar soal: sisa waktu, tombol "Daftar Soal" di kanan atas (panel tersembunyi berisi nomor, jawaban terpilih, dan tanda ragu-ragu), tombol Ragu-ragu, ukuran huruf A−/A+. Tombol Berikutnya di soal terakhir berubah menjadi Selesai (hijau), lalu muncul konfirmasi: centang pernyataan, tombol Selesai Tes (hijau) atau Kembali (merah).
 - Selesai: nilai tampil dengan tombol **Kerjakan Lagi** (mengulang, tetap lewat token) dan pembahasan. Batas percobaan paket (jika diisi) tetap berlaku.
 - Setelah mengganti kode Apps Script: Deploy → Manage deployments → Edit → New version.
+
+## Pembaruan: data peserta, mata password, ringkasan nilai
+- Data Peserta: nama lengkap peserta (dari akun) ditampilkan, peserta mengetik ulang dan harus sama (huruf besar/kecil dan spasi ganda diabaikan). Tanggal lahir lewat tiga dropdown (tanggal, bulan, tahun).
+- Login: ikon mata di kolom password untuk menampilkan atau menyembunyikan.
+- Jika paket aktif sudah pernah dikerjakan, murid melihat halaman hasil dengan tombol Kerjakan Ulang, serta ringkasan nilai tertinggi, terendah, dan rata-rata. Ringkasan yang sama tampil setelah selesai mengerjakan.
+- Perlu deploy ulang Apps Script (Paket.gs) agar ringkasan nilai muncul.

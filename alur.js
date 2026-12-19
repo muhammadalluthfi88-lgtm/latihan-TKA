@@ -1,6 +1,6 @@
 /* Alur peserta ala TKA: login → identitas → token → ujian → hasil (bisa mengulang).
    Murid tidak memilih paket: yang dikerjakan adalah paket yang diaktifkan guru. Dimuat setelah ujian.js (menimpa beberapa fungsinya). */
-var ALUR = { user: null, data: null, id: null };   // id = { nama, lahir } yang diketik peserta (hanya latihan, tidak diperiksa)
+var ALUR = { user: null, data: null, id: null };   // id = { nama, lahir } yang diketik peserta
 
 function tombolKeluar(){ return '<button class="tkaBtnK" onclick="keluar()">Keluar</button>'; }
 function headerTka(kanan, sub){
@@ -28,26 +28,48 @@ async function alurMurid(user){
   halIdentitas();
 }
 
-/* ---------- 1. Identitas peserta (latihan mengisi, tidak diperiksa) ---------- */
+/* ---------- 1. Data peserta: ketik ulang nama (diperiksa) + tanggal lahir (3 dropdown) ---------- */
+function normNama(s){ return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+var BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+function opsiTanggal(sel){
+  var h = '<option value="">Tanggal</option>'; for (var i = 1; i <= 31; i++) h += '<option value="' + i + '"' + (Number(sel) === i ? ' selected' : '') + '>' + i + '</option>';
+  return h;
+}
+function opsiBulan(sel){
+  var h = '<option value="">Bulan</option>'; BULAN.forEach(function(b, i){ h += '<option value="' + (i + 1) + '"' + (Number(sel) === i + 1 ? ' selected' : '') + '>' + b + '</option>'; });
+  return h;
+}
+function opsiTahun(sel){
+  var y = new Date().getFullYear(), h = '<option value="">Tahun</option>';
+  for (var i = y - 5; i >= y - 20; i--) h += '<option value="' + i + '"' + (Number(sel) === i ? ' selected' : '') + '>' + i + '</option>';
+  return h;
+}
 function halIdentitas(){
-  var i = ALUR.id || {};
-  halAlur('<div class="tkaKartu"><h2>Data Peserta</h2><p class="sub">Isi data diri kamu seperti saat tes sebenarnya. Data ini hanya untuk latihan dan tidak diperiksa.</p>'
-    + '<label class="tkaLbl" for="aNama">Nama Lengkap</label><input id="aNama" placeholder="Ketik nama lengkap" autocomplete="off" value="' + esc(i.nama || '') + '">'
-    + '<label class="tkaLbl" for="aLahir">Tanggal Lahir</label><input id="aLahir" type="date" value="' + esc(i.lahir || '') + '">'
+  var i = ALUR.id || {}, m = String(i.lahir || '').match(/^(\d{4})-(\d{2})-(\d{2})$/) || [];
+  var nama = (ALUR.user && ALUR.user.nama) || '';
+  halAlur('<div class="tkaKartu"><h2>Data Peserta</h2><p class="sub">Lengkapi data berikut sebelum memulai tes.</p>'
+    + '<label class="tkaLbl">Nama Lengkap</label><div class="tkaNamaBox">' + esc(nama) + '</div>'
+    + '<label class="tkaLbl" for="aNama">Ketik ulang nama lengkap sesuai tulisan di atas</label><input id="aNama" placeholder="Ketik nama lengkap" autocomplete="off" autocapitalize="words" value="' + esc(i.ketik || '') + '">'
+    + '<label class="tkaLbl">Tanggal Lahir</label><div class="tkaLahir"><select id="aTgl">' + opsiTanggal(m[3]) + '</select><select id="aBln">' + opsiBulan(m[2]) + '</select><select id="aThn">' + opsiTahun(m[1]) + '</select></div>'
     + '<div id="aPesan" class="err" style="min-height:20px;font-size:14px"></div>'
     + '<button class="go" onclick="lanjutIdentitas()">Lanjut ›</button></div>', tombolKeluar());
+  $('aNama').addEventListener('keydown', function(e){ if (e.key === 'Enter') lanjutIdentitas(); });
 }
 function lanjutIdentitas(){
-  var n = $('aNama').value.trim(), l = $('aLahir').value;
-  if (!n || !l) { $('aPesan').textContent = 'Isi nama lengkap dan tanggal lahir dulu.'; return; }
-  ALUR.id = { nama: n, lahir: l }; halToken();
+  var nama = (ALUR.user && ALUR.user.nama) || '', ketik = $('aNama').value;
+  var tg = $('aTgl').value, bl = $('aBln').value, th = $('aThn').value;
+  if (!ketik.trim()) { $('aPesan').textContent = 'Ketik ulang nama lengkap kamu.'; return; }
+  if (nama && normNama(ketik) !== normNama(nama)) { $('aPesan').textContent = 'Nama yang diketik belum sesuai dengan nama di atas.'; return; }
+  if (!tg || !bl || !th) { $('aPesan').textContent = 'Lengkapi tanggal, bulan, dan tahun lahir.'; return; }
+  var z = function(n){ return ('0' + n).slice(-2); };
+  ALUR.id = { nama: nama || ketik.trim(), ketik: ketik.trim(), lahir: th + '-' + z(bl) + '-' + z(tg) };
+  halToken();
 }
 
 /* ---------- 2. Token (ditampilkan di halaman, peserta mengetik ulang) ---------- */
 function tglIndo(s){
   var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return s || '-';
-  var b = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-  return Number(m[3]) + ' ' + b[Number(m[2]) - 1] + ' ' + m[1];
+  return Number(m[3]) + ' ' + BULAN[Number(m[2]) - 1] + ' ' + m[1];
 }
 function halToken(pesan){
   var d = ALUR.data, p = d.paket, brs = function(a, b){ return '<tr><td>' + a + '</td><td>' + b + '</td></tr>'; };
@@ -86,12 +108,18 @@ async function alurUlang(){
 /* ---------- Hasil ---------- */
 function warnaNilai(n){ return n >= 75 ? '#15803d' : (n >= 50 ? '#b45309' : '#b91c1c'); }
 function kotakStat(a, b){ return '<div class="stat"><b>' + a + '</b><span>' + b + '</span></div>'; }
+function htmlRingkas(r){
+  if (!r) return '';
+  return '<div class="ringkasBox"><b>Ringkasan Nilai</b><span class="sub" style="margin:0"> · ' + r.jumlah + ' kali mengerjakan</span>'
+    + '<div class="stats" style="grid-template-columns:repeat(3,1fr);margin-top:8px">' + kotakStat(r.tertinggi, 'Tertinggi') + kotakStat(r.terendah, 'Terendah') + kotakStat(r.rata, 'Rata-rata') + '</div></div>';
+}
 function halHasilRingkas(){
   var d = ALUR.data, t = d.terakhir;
-  halAlur('<div class="tkaKartu tengah"><h2>' + esc(d.paket.nama) + '</h2><p class="sub">Hasil pengerjaan terakhir kamu · percobaan ke-' + t.percobaanKe + '</p>'
+  halAlur('<div class="tkaKartu tengah"><h2>Hasil Tes</h2><p class="sub" style="margin-bottom:2px"><b>' + esc(d.paket.nama) + '</b></p><p class="sub">Pengerjaan terakhir · percobaan ke-' + t.percobaanKe + '</p>'
     + '<div class="nilaiBesar" style="color:' + warnaNilai(t.nilai) + '">' + esc(t.nilai) + '</div><p class="sub">Nilai</p>'
     + '<div class="stats" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px">' + kotakStat(t.benar, 'Benar') + kotakStat(t.salah, 'Salah') + kotakStat(t.kosong, 'Kosong') + '</div>'
-    + (d.bisaMulai ? '<button class="go" onclick="alurUlang()">Kerjakan Lagi</button>' : '<p class="sub" style="color:#b45309">' + esc(d.alasan) + '</p>')
+    + htmlRingkas(d.ringkas)
+    + (d.bisaMulai ? '<button class="go" onclick="alurUlang()">Kerjakan Ulang</button>' : '<p class="sub" style="color:#b45309">' + esc(d.alasan) + '</p>')
     + '<button class="go putih" onclick="lihatHasil(\'' + esc(t.idSesi) + '\')">Lihat Pembahasan</button></div>', tombolKeluar());
 }
 function tampilHasil(h){
@@ -100,10 +128,14 @@ function tampilHasil(h){
   halAlur('<div class="tkaKartu tengah"><h2>' + esc(h.nama) + '</h2><p class="sub">Percobaan ke-' + h.percobaanKe + ' · waktu ' + mmss(h.durasi) + '</p>'
     + '<div class="nilaiBesar" style="color:' + warnaNilai(h.nilai) + '">' + esc(h.nilai) + '</div><p class="sub">Nilai</p>'
     + '<div class="stats" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px">' + kotakStat(h.benar, 'Benar') + kotakStat(h.salah, 'Salah') + kotakStat(h.kosong, 'Kosong') + '</div>'
+    + '<div id="ringkasNilai"></div>'
     + (h.reviewDitunda ? '<p class="sub">Pembahasan dibuka setelah jadwal ditutup.</p>' : '')
-    + '<button class="go" onclick="alurUlang()">Kerjakan Lagi</button>'
+    + '<button class="go" onclick="alurUlang()">Kerjakan Ulang</button>'
     + '<button class="go putih" onclick="alurMurid()">Selesai</button></div>'
     + (h.review ? '<h2 style="margin-top:20px">Pembahasan</h2>' + htmlReview(h.review) : ''), tombolKeluar(), true);
+  api('paketAktif').then(function(r){
+    if (r && r.ok && r.ada) { ALUR.data = r; var e = $('ringkasNilai'); if (e) e.innerHTML = htmlRingkas(r.ringkas); }
+  }).catch(function(){});
 }
 function keluarUjian(){
   if (UJ.timer) clearInterval(UJ.timer);

@@ -116,6 +116,11 @@
   .ovTka{position:fixed;inset:0;z-index:99998;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:20px}
   .bxTka{background:#fff;border-radius:18px;max-width:400px;width:100%;padding:22px;text-align:center}.bxTka h2{margin:0;color:#0b2a5b}
   .tkaUjian{max-width:860px}
+  .pwBox{position:relative;margin-bottom:10px}.pwBox input{margin-bottom:0;padding-right:50px}
+  .pwEye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:auto;margin:0;padding:8px;border:0;background:none;display:flex;align-items:center}
+  .tkaNamaBox{padding:13px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;font-weight:700;color:#0b2a5b;font-size:17px;margin-bottom:10px;user-select:none;-webkit-user-select:none}
+  .tkaLahir{display:grid;grid-template-columns:1fr 1.7fr 1.2fr;gap:8px;margin-bottom:10px}.tkaLahir select{margin:0;padding:12px 6px}
+  .ringkasBox{background:#f1f5f9;border-radius:12px;padding:12px;margin-bottom:14px;text-align:left}
   .nav button.btnSelesai{background:#16a34a;color:#fff;border-color:#16a34a;font-weight:700}
   .cekYakin{display:flex;gap:10px;align-items:flex-start;text-align:left;background:#f1f5f9;border-radius:12px;padding:12px;margin-bottom:14px;font-size:14px;cursor:pointer}
   .cekYakin input{width:20px;height:20px;margin:1px 0 0;flex:none}
@@ -148,7 +153,7 @@
     <button id="tAdmin" onclick="pilih('admin')">Guru/Admin</button>
   </div>
   <input id="u" placeholder="Username" autocomplete="username" autocapitalize="none">
-  <input id="p" type="password" placeholder="Password" autocomplete="current-password">
+  <div class="pwBox"><input id="p" type="password" placeholder="Password" autocomplete="current-password"><button type="button" class="pwEye" id="pwEye" onclick="togglePw()" aria-label="Tampilkan password"><svg id="pwOff" style="display:none" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-7 0-11-7-11-7a19.8 19.8 0 0 1 5.06-5.94M9.9 4.24A10.9 10.9 0 0 1 12 5c7 0 11 7 11 7a19.7 19.7 0 0 1-3.17 4.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg><svg id="pwOn" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
   <button class="go" id="btn" onclick="masuk()">Masuk</button>
   <div id="pesan"></div>
 </div></div>
@@ -206,6 +211,7 @@
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function tampilPesan(t, ok){ $('pesan').className = ok ? 'ok' : 'err'; $('pesan').textContent = t || ''; }
   function pilih(r){ peran = r; $('tMurid').className = r==='murid'?'on':''; $('tAdmin').className = r==='admin'?'on':''; }
+  function togglePw(){ var i = $('p'), tampil = i.type === 'password'; i.type = tampil ? 'text' : 'password'; $('pwOn').style.display = tampil ? 'none' : ''; $('pwOff').style.display = tampil ? '' : 'none'; $('pwEye').setAttribute('aria-label', tampil ? 'Sembunyikan password' : 'Tampilkan password'); }
   function lihat(v){ ['vLogin','vGuru','vMurid','vUjian','vAlur'].forEach(function(x){ $(x).className = (x===v ? (x==='vLogin'?'center':(x==='vAlur'?'':'wrap')) : 'hide'); }); }
   function simpanToken(t){ token = t; try { t ? localStorage.setItem('tka_token', t) : localStorage.removeItem('tka_token'); } catch (e) {} }
 
@@ -286,11 +292,11 @@
   if (token) api('cekSesi').then(function(r){ if (r.ok) mulai(r.user); else simpanToken(''); }).catch(function(){});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
-<script src="soal.js?v=18"></script>
-<script src="paket.js?v=18"></script>
-<script src="ujian.js?v=18"></script>
-<script src="alur.js?v=18"></script>
-<script src="pwa.js?v=18"></script>
-<script src="hasil.js?v=18"></script>
+<script src="soal.js?v=19"></script>
+<script src="paket.js?v=19"></script>
+<script src="ujian.js?v=19"></script>
+<script src="alur.js?v=19"></script>
+<script src="pwa.js?v=19"></script>
+<script src="hasil.js?v=19"></script>
 </body>
 </html>

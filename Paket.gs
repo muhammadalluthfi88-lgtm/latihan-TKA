@@ -336,6 +336,12 @@ function apiPaketAktif(token) {
       .sort(function (a, b) { return Number(b.percobaan_ke) - Number(a.percobaan_ke); });
     const akhir = selesai[0] ? { idSesi: selesai[0].id_sesi, percobaanKe: Number(selesai[0].percobaan_ke), nilai: Number(nilai[selesai[0].id_sesi].nilai),
       benar: Number(nilai[selesai[0].id_sesi].benar), salah: Number(nilai[selesai[0].id_sesi].salah), kosong: Number(nilai[selesai[0].id_sesi].kosong) } : null;
+    let ringkas = null;
+    if (selesai.length) {
+      const v = selesai.map(function (x) { return Number(nilai[x.id_sesi].nilai); });
+      const jml = v.reduce(function (a, b) { return a + b; }, 0);
+      ringkas = { tertinggi: Math.max.apply(null, v), terendah: Math.min.apply(null, v), rata: Math.round(jml / v.length * 10) / 10, jumlah: v.length };
+    }
     const fase = fasePaket_(p, sekarangMenit_()), batas = Number(p.batas_percobaan) || 0;
     let alasan = '';
     if (fase === 'belum') alasan = 'Tes ini belum dibuka.';
@@ -344,7 +350,7 @@ function apiPaketAktif(token) {
     return {
       ok: true, ada: true, token: tokenUjian_(),
       paket: { id: p.id_paket, nama: p.nama_paket, mapel: mapel[p.id_mapel] || 'Campuran', deskripsi: p.deskripsi, jumlahSoal: jumlah[p.id_paket], durasi: Number(p.durasi_menit) },
-      berjalan: jalan ? jalan.id_sesi : '', terakhir: akhir, percobaan: milik.length,
+      berjalan: jalan ? jalan.id_sesi : '', terakhir: akhir, ringkas: ringkas, percobaan: milik.length,
       bisaMulai: alasan === '', alasan: alasan
     };
   });
