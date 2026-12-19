@@ -175,10 +175,34 @@ async function segarkanMurid(){
   $('mTot').textContent = r.totalPercobaan; $('mRata').textContent = r.rataRata; $('mMax').textContent = r.tertinggi; $('mLast').textContent = r.terakhir;
 }
 
+// Peringatan besar di tengah layar (ikon alert merah di atas teks).
+function peringatanKeluar(){
+  if (document.getElementById('ovKeluar')) return;
+  if (!document.getElementById('cssKeluar')) {
+    var st = document.createElement('style'); st.id = 'cssKeluar';
+    st.textContent = '#ovKeluar{position:fixed;inset:0;z-index:99999;background:rgba(127,29,29,.55);display:flex;align-items:center;justify-content:center;padding:20px}'
+      + '#ovKeluar .bx{background:#fff;border:4px solid #dc2626;border-radius:22px;max-width:380px;width:100%;padding:26px 22px 22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.45);animation:kgoyang .5s}'
+      + '#ovKeluar svg{width:110px;height:110px;display:block;margin:0 auto 12px}'
+      + '#ovKeluar h2{margin:0 0 8px;color:#b91c1c;font-size:24px;letter-spacing:.5px}'
+      + '#ovKeluar p{margin:0 0 20px;color:#7f1d1d;font-size:17px;line-height:1.5}'
+      + '#ovKeluar button{background:#dc2626;color:#fff;border:0;border-radius:14px;padding:14px 20px;font-size:17px;font-weight:700;width:100%;cursor:pointer}'
+      + '@keyframes kgoyang{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}';
+    document.head.appendChild(st);
+  }
+  var d = document.createElement('div'); d.id = 'ovKeluar';
+  d.innerHTML = '<div class="bx" role="alertdialog" aria-modal="true">'
+    + '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8 L94 88 H6 Z" fill="#dc2626" stroke="#991b1b" stroke-width="4" stroke-linejoin="round"/>'
+    + '<rect x="45" y="34" width="10" height="30" rx="5" fill="#fff"/><circle cx="50" cy="75" r="6" fill="#fff"/></svg>'
+    + '<h2>PERINGATAN!</h2>'
+    + '<p>Kamu sempat meninggalkan halaman ujian.<br>Tetap di halaman ini ya.</p>'
+    + '<button type="button">Mengerti, lanjut mengerjakan</button></div>';
+  d.querySelector('button').onclick = function(){ d.remove(); };
+  document.body.appendChild(d);
+}
 // Peringatan saat murid berpindah aplikasi/tab di tengah ujian + sinkron waktu dengan server.
 document.addEventListener('visibilitychange', async function(){
   if (!UJ.s || UJ.selesai || document.hidden) return;
-  toast('Kamu sempat meninggalkan halaman ujian. Tetap di halaman ini ya.');
+  peringatanKeluar();
   try { if (UJ.s.getar && navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
   try {
     var r = await api('ambilSesi', { idSesi: UJ.s.idSesi }, true);
