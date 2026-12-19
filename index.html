@@ -47,6 +47,23 @@
   @keyframes geser{0%{margin-left:-40%}100%{margin-left:100%}}
   @keyframes putar{to{transform:rotate(360deg)}}
   @keyframes muncul{to{opacity:1}}
+  .tabs button{padding:10px 4px;font-size:14px}
+  .timer{font-size:20px;font-weight:700;color:#1e40af;background:#fff;border-radius:12px;padding:8px 14px;box-shadow:0 2px 8px rgba(0,0,0,.08);font-variant-numeric:tabular-nums}
+  .timer.warn{color:#b91c1c;animation:kedip 1s infinite}
+  @keyframes kedip{50%{opacity:.45}}
+  .opt{display:flex;gap:12px;align-items:flex-start;padding:12px;border:2px solid #e2e8f0;border-radius:12px;margin-bottom:8px;cursor:pointer;background:#fff}
+  .opt.on{border-color:#1e40af;background:#eff6ff}.opt.bn{border-color:#16a34a;background:#f0fdf4}.opt.sl{border-color:#dc2626;background:#fef2f2}
+  .opt .huruf{flex:none;width:28px;height:28px;border-radius:50%;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
+  .opt.on .huruf{background:#1e40af;color:#fff}
+  .nav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0}
+  .nav button{padding:10px 14px;border:1px solid #c7d2fe;background:#fff;border-radius:10px;font-size:15px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px}
+  .grid button{padding:10px 0;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:14px}
+  .grid button.jawab{background:#dbeafe;border-color:#93c5fd}.grid button.skrg{outline:3px solid #1e40af}
+  .kb{padding:8px 14px;border:1px solid #c7d2fe;background:#fff;border-radius:99px;margin:6px 6px 0 0;font-size:14px}
+  .kb.on{background:#1e40af;color:#fff;border-color:#1e40af}
+  #toast{position:fixed;left:12px;right:12px;top:12px;z-index:60;background:#92400e;color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;display:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+  #toast.on{display:block}
   .hide{display:none}
 </style>
 </head>
@@ -78,6 +95,7 @@
     <button id="gtMurid" class="on" onclick="tabGuru('murid')">Murid</button>
     <button id="gtSoal" onclick="tabGuru('soal')">Bank Soal</button>
     <button id="gtPaket" onclick="tabGuru('paket')">Paket</button>
+    <button id="gtHasil" onclick="tabGuru('hasil')">Hasil</button>
   </div>
   <div id="gMurid">
     <select id="fKelas" onchange="gambarMurid()"></select>
@@ -85,6 +103,7 @@
   </div>
   <div id="gSoal" class="hide"></div>
   <div id="gPaket" class="hide"></div>
+  <div id="gHasil" class="hide"></div>
 </div>
 
 <div id="vMurid" class="wrap hide">
@@ -95,14 +114,17 @@
     <div class="stat"><b id="mMax">0</b><span>Nilai tertinggi</span></div>
     <div class="stat"><b id="mLast">0</b><span>Nilai terakhir</span></div>
   </div>
+  <div id="mBanner" class="hide" style="margin-top:12px"></div>
   <h2>Menu utama</h2>
   <div class="menu">
     <button onclick="bukaPaketMurid('latihan')">Latihan<small>Belajar mandiri</small></button>
     <button onclick="bukaPaketMurid('simulasi')">Simulasi<small>Ujian terjadwal</small></button>
-    <button onclick="segera()">Riwayat<small>Hasil pengerjaan</small></button>
+    <button onclick="bukaRiwayat()">Riwayat<small>Hasil pengerjaan</small></button>
     <button onclick="segera()">Perkembangan<small>Grafik nilai</small></button>
   </div>
 </div>
+
+<div id="vUjian" class="wrap hide"></div>
 
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -113,19 +135,19 @@
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function tampilPesan(t, ok){ $('pesan').className = ok ? 'ok' : 'err'; $('pesan').textContent = t || ''; }
   function pilih(r){ peran = r; $('tMurid').className = r==='murid'?'on':''; $('tAdmin').className = r==='admin'?'on':''; }
-  function lihat(v){ ['vLogin','vGuru','vMurid'].forEach(function(x){ $(x).className = (x===v ? (x==='vLogin'?'center':'wrap') : 'hide'); }); }
+  function lihat(v){ ['vLogin','vGuru','vMurid','vUjian'].forEach(function(x){ $(x).className = (x===v ? (x==='vLogin'?'center':'wrap') : 'hide'); }); }
   function simpanToken(t){ token = t; try { t ? localStorage.setItem('tka_token', t) : localStorage.removeItem('tka_token'); } catch (e) {} }
 
   // text/plain menghindari preflight CORS pada Apps Script
   var sibuk = 0;
-  async function api(aksi, data){
-    sibuk++; $('loading').className = 'on';
+  async function api(aksi, data, diam){   // diam=true: tanpa animasi loading (simpan otomatis)
+    if (!diam) { sibuk++; $('loading').className = 'on'; }
     var j;
     try {
       var r = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
         body: JSON.stringify({aksi: aksi, token: token, data: data || {}}) });
       j = await r.json();
-    } finally { sibuk = Math.max(0, sibuk - 1); if (!sibuk) $('loading').className = ''; }
+    } finally { if (!diam) { sibuk = Math.max(0, sibuk - 1); if (!sibuk) $('loading').className = ''; } }
     if (!j.ok && /^Sesi/.test(j.pesan || '')) { simpanToken(''); lihat('vLogin'); tampilPesan(j.pesan, false); }
     return j;
   }
@@ -185,6 +207,7 @@
     var r = await api('ringkasanMurid'); if (!r.ok) return;
     $('mTot').textContent = r.totalPercobaan; $('mRata').textContent = r.rataRata;
     $('mMax').textContent = r.tertinggi; $('mLast').textContent = r.terakhir;
+    if (window.cekSesiBerjalan) cekSesiBerjalan();
   }
   function segera(){ alert('Menu ini akan aktif di tahap berikutnya.'); }
 
@@ -194,5 +217,7 @@
 </script>
 <script src="soal.js"></script>
 <script src="paket.js"></script>
+<script src="ujian.js"></script>
+<script src="hasil.js"></script>
 </body>
 </html>

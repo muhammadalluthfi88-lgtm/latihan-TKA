@@ -26,7 +26,18 @@ const ROUTE = {
   rilisPaket:    function (d, token) { return apiRilisPaket(token, d.id, d.status); },
   hapusPaket:    function (d, token) { return apiHapusPaket(token, d.id); },
   // Paket soal (murid)
-  paketMurid:    function (d, token) { return apiPaketMurid(token); }
+  paketMurid:    function (d, token) { return apiPaketMurid(token); },
+  // Pengerjaan soal (murid)
+  mulaiSesi:     function (d, token) { return apiMulaiSesi(token, d.idPaket); },
+  ambilSesi:     function (d, token) { return apiAmbilSesi(token, d.idSesi); },
+  simpanJawaban: function (d, token) { return apiSimpanJawaban(token, d.idSesi, d.jawaban); },
+  selesaiSesi:   function (d, token) { return apiSelesaiSesi(token, d.idSesi, d.jawaban); },
+  hasilSesi:     function (d, token) { return apiHasilSesi(token, d.idSesi); },
+  riwayatMurid:  function (d, token) { return apiRiwayatMurid(token); },
+  sesiBerjalan:  function (d, token) { return apiSesiBerjalan(token); },
+  // Hasil pekerjaan (guru)
+  daftarHasil:   function (d, token) { return apiDaftarHasil(token, d); },
+  resetSesi:     function (d, token) { return apiResetSesi(token, d.idSesi); }
 };
 
 function doGet() {

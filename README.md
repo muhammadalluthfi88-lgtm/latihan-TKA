@@ -2,12 +2,13 @@
 
 Semua file berada di root (tanpa folder):
 - index.html, soal.js, config.js, sw.js, manifest.json, icon-*.png → tampilan PWA (GitHub Pages)
+- ujian.js, hasil.js → layar pengerjaan murid & tab Hasil guru
 - paket.js → tab Paket (guru) dan daftar paket (murid)
 - *.gs, appsscript.json → kode Google Apps Script (API)
 
 ## A. Backend (Apps Script)
 1. Buat Spreadsheet baru → Ekstensi → Apps Script.
-2. Buat file: Config.gs, Database.gs, Auth.gs, Code.gs, Murid.gs, Soal.gs, Paket.gs (file .gs di root). Samakan appsscript.json
+2. Buat file: Config.gs, Database.gs, Auth.gs, Code.gs, Murid.gs, Soal.gs, Paket.gs, Ujian.gs (file .gs di root). Samakan appsscript.json
    (Project Settings → centang "Show appsscript.json").
 3. Jalankan `setupDatabase` → beri izin → catat password admin di Execution log.
 4. Jalankan `pasangBackupHarian` (sekali). Opsional: `buatMuridUji`.
@@ -29,3 +30,9 @@ Semua file berada di root (tanpa folder):
 2. Tekan **Rilis ke murid**. Murid langsung melihatnya di menu Latihan atau Simulasi. **Tarik rilis** menyembunyikannya lagi.
 3. Simulasi wajib punya waktu mulai & selesai. Paket yang sudah dikerjakan murid: soal dan durasinya dikunci.
 4. Setelah mengganti kode Apps Script: Deploy → Manage deployments → Edit → New version.
+
+## Pengerjaan soal & reset (Tahap 5)
+- Murid: menu Latihan/Simulasi → Mulai. Jawaban tersimpan otomatis; waktu habis = dikumpulkan & dinilai otomatis. Murid yang keluar bisa Lanjutkan dari beranda.
+- Pembahasan: latihan langsung tampil; simulasi tampil setelah jadwal ditutup (lihat di Riwayat).
+- Guru: tab **Hasil** → filter paket/kelas → **Reset** membatalkan satu pengerjaan (jawaban & nilai dihapus, percobaan dibebaskan, murid bisa mengulang).
+- Penilaian: PG & Kategori benar bila semua tepat; PG Kompleks mengikuti pengaturan `skor_parsial_mcma` (sheet PENGATURAN).

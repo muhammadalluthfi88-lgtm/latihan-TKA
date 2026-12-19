@@ -242,12 +242,17 @@ function apiHapusPaket(token, id) {
 // Hanya metadata paket yang dirilis. Kunci jawaban dan pembahasan tidak pernah dikirim di sini.
 function apiPaketMurid(token) {
   const s = wajibPeran_(token, 'murid');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { selesaikanKadaluarsa_(function (x) { return String(x.id_murid) === String(s.id); }, 20); } finally { lock.releaseLock(); }
   const sekarang = sekarangMenit_();
-  const mapel = {}, jumlah = {}, percobaan = {}, nilaiAkhir = {};
+  const mapel = {}, jumlah = {}, percobaan = {}, nilaiAkhir = {}, berjalan = {};
   bacaSemua_('MAPEL').forEach(function (m) { mapel[m.id_mapel] = m.nama_mapel; });
   bacaSemua_('PAKET_SOAL').forEach(function (r) { jumlah[r.id_paket] = (jumlah[r.id_paket] || 0) + 1; });
   bacaSemua_('SESI').forEach(function (r) {
-    if (String(r.id_murid) === String(s.id) && String(r.status) !== 'batal') percobaan[r.id_paket] = (percobaan[r.id_paket] || 0) + 1;
+    if (String(r.id_murid) !== String(s.id) || String(r.status) === 'batal') return;
+    percobaan[r.id_paket] = (percobaan[r.id_paket] || 0) + 1;
+    if (String(r.status) === 'berjalan') berjalan[r.id_paket] = r.id_sesi;
   });
   bacaSemua_('NILAI').forEach(function (r) {
     if (String(r.id_murid) !== String(s.id)) return;
@@ -264,11 +269,12 @@ function apiPaketMurid(token) {
     else if (fase === 'tutup') alasan = 'Waktu pengerjaan sudah berakhir.';
     else if (!benar_(p.izin_mengulang) && pakai >= 1) alasan = 'Paket ini hanya boleh dikerjakan sekali.';
     else if (batas > 0 && pakai >= batas) alasan = 'Batas percobaan sudah habis.';
+    if (berjalan[p.id_paket]) alasan = '';   // pengerjaan yang sedang berjalan boleh dilanjutkan
     return {
       id: p.id_paket, nama: p.nama_paket, jenis: p.jenis, mapel: mapel[p.id_mapel] || 'Campuran', deskripsi: p.deskripsi,
       jumlahSoal: jumlah[p.id_paket], durasi: Number(p.durasi_menit),
       mulai: teksWaktu_(p.tanggal_mulai), selesai: teksWaktu_(p.tanggal_selesai),
-      fase: fase, batas: batas, percobaan: pakai, bisaMulai: alasan === '', alasan: alasan,
+      fase: fase, batas: batas, percobaan: pakai, bisaMulai: alasan === '', alasan: alasan, lanjut: !!berjalan[p.id_paket],
       nilaiTerakhir: nilaiAkhir[p.id_paket] ? nilaiAkhir[p.id_paket].nilai : null
     };
   });

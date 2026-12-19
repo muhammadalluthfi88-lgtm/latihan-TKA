@@ -147,4 +147,3 @@ async function bukaPaketMurid(jenis){
   m.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);overflow:auto;padding:12px;z-index:10';
   m.innerHTML = h; document.body.appendChild(m);
 }
-function mulaiPaket(id){ alert('Layar pengerjaan soal dibuat di tahap berikutnya. Paket sudah siap dikerjakan.'); }
