@@ -5,13 +5,13 @@
     return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true
       || document.referrer.indexOf('android-app://') === 0;
   }
-  function simpan(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }
-  function baca(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
   function sesi(k, v){ try { v === undefined ? null : sessionStorage.setItem(k, v); return sessionStorage.getItem(k); } catch (e) { return null; } }
 
-  if (terpasang()) { simpan('tka_terpasang', '1'); return; }          // sudah dibuka sebagai aplikasi
-  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); tunda = e; if (sesi('tka_pwa_tutup') || baca('tka_terpasang') === '1') return; tutup(); tampil(); });
-  window.addEventListener('appinstalled', function(){ simpan('tka_terpasang', '1'); tutup(); alert('Aplikasi berhasil dipasang. Buka dari layar utama.'); });
+  // Deteksi hanya berdasarkan mode pembukaan saat ini. Jangan simpan status terpasang
+  // di localStorage karena nilainya tetap ada setelah PWA di-uninstall.
+  if (terpasang()) return;
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); tunda = e; if (sesi('tka_pwa_tutup')) return; tutup(); tampil(); });
+  window.addEventListener('appinstalled', function(){ tutup(); alert('Aplikasi berhasil dipasang. Buka dari layar utama.'); });
 
   function platform(){
     var u = navigator.userAgent || '';
@@ -39,7 +39,7 @@
     document.body.appendChild(d);
     var ya = document.getElementById('pwaYa');
     if (ya) ya.onclick = async function(){
-      try { tunda.prompt(); var h = await tunda.userChoice; if (h && h.outcome === 'accepted') simpan('tka_terpasang', '1'); } catch (e) {}
+      try { tunda.prompt(); await tunda.userChoice; } catch (e) {}
       tunda = null; tutup();
     };
     document.getElementById('pwaNanti').onclick = function(){ sesi('tka_pwa_tutup', '1'); tutup(); };
@@ -47,7 +47,7 @@
   // Tunggu sebentar: browser berbasis Chrome mengirim beforeinstallprompt setelah halaman dimuat.
   window.addEventListener('load', function(){
     setTimeout(function(){
-      if (baca('tka_terpasang') === '1' || sesi('tka_pwa_tutup')) return;
+      if (terpasang() || sesi('tka_pwa_tutup')) return;
       tampil();
     }, 1500);
   });
