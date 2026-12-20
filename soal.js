@@ -1,5 +1,6 @@
 /* Bank Soal (Tahap 3) — memakai api(), esc(), $() dari index.html */
 var BS = { soal: [], siap: false, impor: null, namaFile: '' };
+var SOAL_KEMBALI_PREVIEW = null;
 var TIPE = { PG: 'Pilihan Ganda', MCMA: 'PG Kompleks', KATEGORI: 'Kategori' };
 
 function tabGuru(t){
@@ -138,43 +139,109 @@ async function konfirmasiImpor(btn){
   BS.impor = null; tarikSoal(); if (PK.siap) tarikPaket();
 }
 
-/* ---------- Detail & edit ---------- */
+/* ---------- Preview & edit soal dari sisi admin ---------- */
 function tutupModal(){ var m = $('modal'); if (m) m.remove(); }
-async function bukaDetail(id){
+function amanId(id){ return String(id).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+async function bukaDetail(id, setelahSimpan){
+  SOAL_KEMBALI_PREVIEW = typeof setelahSimpan === 'function' ? setelahSimpan : null;
   var d = await api('detailSoal', { id: id }); if (!d.ok) return alert(d.pesan);
-  var s = d.soal, kunciAda = s.tipe !== 'KATEGORI', kat = s.tipe === 'KATEGORI', katBebas = kat && d.opsi.length > 0;
+  var s = d.soal, kat = s.tipe === 'KATEGORI', katBebas = kat && d.opsi.length > 0;
   var namaKat = function(k){
     if (!katBebas) return k === 'B' ? 'Benar' : 'Salah';
-    return String(k).split(',').map(function(l){ var o = d.opsi.filter(function(x){ return x.label === l; })[0]; return o ? o.teks : l; }).join(' + ');
+    var o = d.opsi.filter(function(x){ return x.label === k; })[0]; return o ? o.teks : k;
   };
-  var h = '<div class="card" style="max-width:640px;margin:0 auto"><h1>' + esc(TIPE[s.tipe]) + ' · ' + esc(s.mapel) + '</h1>'
-    + gbr(s.gambar_url) + '<p style="white-space:pre-wrap">' + esc(s.pertanyaan) + '</p>'
-    + (kat ? (katBebas ? '<p class="sub">Kategori: ' + d.opsi.map(function(o){ return esc(o.label) + '. ' + esc(o.teks); }).join(' | ') + '</p>' : '<p class="sub">Kategori: Benar | Salah</p>') : d.opsi.map(function(o){ return '<div class="row" style="' + (o.benar ? 'border:2px solid #16a34a' : '') + '">' + esc(o.label) + '. ' + esc(o.teks) + (o.benar ? ' ✓' : '') + gbr(o.gambar_url) + '</div>'; }).join(''))
-    + d.pernyataan.map(function(p){ return '<div class="row">' + esc(p.urutan) + '. ' + esc(p.teks) + ' — <b>' + esc(namaKat(p.kunci)) + '</b></div>'; }).join('')
-    + '<h2>Edit soal</h2>'
-    + '<textarea id="eTanya" rows="4" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;margin-bottom:10px">' + esc(s.pertanyaan) + '</textarea>'
-    + '<input id="eMateri" placeholder="Materi" value="' + esc(s.materi) + '">'
-    + '<input id="eGambar" placeholder="Link gambar (opsional)" value="' + esc(s.gambar_url) + '">'
-    + '<textarea id="ePemb" rows="3" placeholder="Pembahasan" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;margin-bottom:10px">' + esc(s.pembahasan) + '</textarea>'
-    + (kunciAda ? '<input id="eKunci" placeholder="Kunci, contoh: B atau A,C" value="' + esc(s.kunci) + '">' : '')
-    + '<select id="eStatus"><option value="aktif"' + (s.status === 'aktif' ? ' selected' : '') + '>Aktif</option><option value="nonaktif"' + (s.status === 'nonaktif' ? ' selected' : '') + '>Nonaktif</option></select>'
-    + '<button class="go" onclick="simpanSoal(\'' + esc(s.id) + '\')">Simpan</button>'
-    + '<div style="display:flex;gap:8px;margin-top:8px"><button class="go" style="background:#fff;color:#b91c1c;border:1px solid #fecaca" onclick="hapusSoal(\'' + esc(s.id) + '\')">Hapus</button>'
+  var opsiHtml = kat
+    ? (katBebas ? '<div class="sub">Kategori: ' + d.opsi.map(function(o){ return esc(o.label) + '. ' + esc(o.teks); }).join(' · ') + '</div>' : '<div class="sub">Kategori: Benar / Salah</div>')
+    : d.opsi.map(function(o){ return '<div class="row" style="' + (o.benar ? 'border:2px solid #16a34a;background:#f0fdf4' : '') + '">' + esc(o.label) + '. ' + esc(o.teks) + (o.benar ? ' ✓ Kunci' : '') + gbr(o.gambar_url) + '</div>'; }).join('');
+  var h = '<div class="card" style="max-width:700px;margin:0 auto"><div class="n">PREVIEW SOAL · ' + esc(TIPE[s.tipe] || s.tipe) + '<span class="badge b-' + esc(s.status) + '">' + esc(s.status) + '</span></div>'
+    + '<div class="m">' + esc(s.mapel) + (s.materi ? ' · ' + esc(s.materi) : '') + '</div>'
+    + gbr(s.gambar_url) + '<p style="white-space:pre-wrap;font-size:17px;font-weight:600">' + esc(s.pertanyaan) + '</p>' + opsiHtml
+    + d.pernyataan.map(function(p){ return '<div class="row">' + esc(p.urutan) + '. ' + esc(p.teks) + (kat ? '<div class="sub">Kunci admin: ' + esc(namaKat(p.kunci)) + '</div>' : '') + '</div>'; }).join('')
+    + (s.pembahasan ? '<details style="margin-top:12px"><summary>Pembahasan</summary><p style="white-space:pre-wrap">' + esc(s.pembahasan) + '</p></details>' : '')
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="go" onclick="bukaEditSoal(\'' + amanId(s.id) + '\')">Edit soal</button>'
+    + '<button class="go" style="background:#fff;color:#b91c1c;border:1px solid #fecaca" onclick="hapusSoal(\'' + amanId(s.id) + '\')">Hapus</button>'
     + '<button class="go" style="background:#fff;color:#1e40af;border:1px solid #c7d2fe" onclick="tutupModal()">Tutup</button></div></div>';
-  tutupModal();
-  var m = document.createElement('div'); m.id = 'modal';
+  tampilModal(h);
+}
+function tampilModal(h){
+  tutupModal(); var m = document.createElement('div'); m.id = 'modal';
   m.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);overflow:auto;padding:12px;z-index:10';
-  m.innerHTML = h; document.body.appendChild(m);
+  m.innerHTML = h; document.body.appendChild(m); m.scrollTop = 0;
+}
+var EDIT_SOAL_DATA = null;
+function barisEditOpsi(o, i, kategori){
+  return '<div class="row edit-opt" style="display:grid;grid-template-columns:54px 1fr;gap:7px;align-items:start;margin:7px 0">'
+    + '<input class="eo-label" aria-label="Label opsi" maxlength="1" value="' + esc(o.label || String.fromCharCode(65+i)) + '" oninput="refreshKunciPernyataanEdit()" style="min-width:0">'
+    + '<div><textarea class="eo-teks" rows="2" placeholder="Teks opsi/kategori" oninput="refreshKunciPernyataanEdit()" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px">' + esc(o.teks || '') + '</textarea>'
+    + '<input class="eo-gambar" placeholder="Link gambar opsi (opsional)" value="' + esc(o.gambar_url || '') + '" style="margin-top:5px">'
+    + '<button type="button" class="go" style="background:#fff;color:#b91c1c;border:1px solid #fecaca;margin-top:5px" onclick="this.closest(\'.edit-opt\').remove()">Hapus opsi</button></div></div>';
+}
+function barisEditPernyataan(p, i, kategori){
+  var pilihan = kategori.length ? kategori : [{label:'B',teks:'Benar'},{label:'S',teks:'Salah'}];
+  return '<div class="row edit-prn" style="margin:7px 0"><label>Pernyataan ' + (i+1) + '</label>'
+    + '<textarea class="ep-teks" rows="3" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px">' + esc(p.teks || '') + '</textarea>'
+    + '<label>Kunci pernyataan</label><select class="ep-kunci" style="width:100%">' + pilihan.map(function(k){return '<option value="'+esc(k.label)+'"'+(String(p.kunci)===String(k.label)?' selected':'')+'>'+esc(k.teks)+' ('+esc(k.label)+')</option>';}).join('') + '</select>'
+    + '<button type="button" class="go" style="background:#fff;color:#b91c1c;border:1px solid #fecaca;margin-top:6px" onclick="this.closest(\'.edit-prn\').remove()">Hapus pernyataan</button></div>';
+}
+async function bukaEditSoal(id){
+  var d = await api('detailSoal', { id: id }); if (!d.ok) return alert(d.pesan);
+  EDIT_SOAL_DATA = d;
+  var s = d.soal, kat = s.tipe === 'KATEGORI';
+  var h = '<div class="card" style="max-width:700px;margin:0 auto"><div class="n">EDIT SOAL · ' + esc(TIPE[s.tipe] || s.tipe) + '</div>'
+    + '<label>Pertanyaan</label><textarea id="eTanya" rows="4" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;margin-bottom:10px">' + esc(s.pertanyaan) + '</textarea>'
+    + '<label>Materi</label><input id="eMateri" placeholder="Materi" value="' + esc(s.materi) + '">'
+    + '<label>Link gambar soal (opsional)</label><input id="eGambar" placeholder="Link gambar" value="' + esc(s.gambar_url) + '">'
+    + '<h3 style="margin:18px 0 6px">' + (kat ? 'Kategori jawaban' : 'Pilihan jawaban') + '</h3><div id="eDaftarOpsi">' + d.opsi.map(function(o,i){return barisEditOpsi(o,i,kat);}).join('') + '</div>'
+    + '<button type="button" class="go" style="background:#e0e7ff;color:#1e40af" onclick="tambahOpsiEdit()">+ Tambah ' + (kat?'kategori':'opsi') + '</button>'
+    + (kat ? '<h3 style="margin:18px 0 6px">Pernyataan</h3><div id="eDaftarPrn">' + d.pernyataan.map(function(p,i){return barisEditPernyataan(p,i,d.opsi);}).join('') + '</div><button type="button" class="go" style="background:#e0e7ff;color:#1e40af" onclick="tambahPernyataanEdit()">+ Tambah pernyataan</button>' : '<label style="margin-top:14px">Kunci jawaban (contoh: B atau A,C)</label><input id="eKunci" value="' + esc(s.kunci) + '">')
+    + '<label style="margin-top:14px">Pembahasan</label><textarea id="ePemb" rows="3" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px">' + esc(s.pembahasan) + '</textarea>'
+    + '<label>Status</label><select id="eStatus"><option value="aktif"' + (s.status === 'aktif' ? ' selected' : '') + '>Aktif</option><option value="nonaktif"' + (s.status === 'nonaktif' ? ' selected' : '') + '>Nonaktif</option></select>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="go" onclick="simpanSoal(\'' + amanId(s.id) + '\')">Simpan perubahan</button>'
+    + '<button class="go" style="background:#fff;color:#1e40af;border:1px solid #c7d2fe" onclick="batalEditSoal(\'' + amanId(s.id) + '\')">Batal / kembali ke preview</button></div></div>';
+  tampilModal(h);
+}
+function tambahOpsiEdit(){
+  var box=$('eDaftarOpsi'), n=box.querySelectorAll('.edit-opt').length;
+  box.insertAdjacentHTML('beforeend',barisEditOpsi({label:String.fromCharCode(65+n),teks:'',gambar_url:''},n,EDIT_SOAL_DATA.soal.tipe==='KATEGORI'));
+  if(EDIT_SOAL_DATA.soal.tipe==='KATEGORI') refreshKunciPernyataanEdit();
+}
+function tambahPernyataanEdit(){
+  var box=$('eDaftarPrn'), n=box.querySelectorAll('.edit-prn').length;
+  box.insertAdjacentHTML('beforeend',barisEditPernyataan({teks:'',kunci:EDIT_SOAL_DATA.opsi[0] ? EDIT_SOAL_DATA.opsi[0].label : 'B'},n,ambilOpsiEdit()));
+}
+function ambilOpsiEdit(){
+  return Array.from($('eDaftarOpsi').querySelectorAll('.edit-opt')).map(function(el){return {label:el.querySelector('.eo-label').value.trim().toUpperCase(),teks:el.querySelector('.eo-teks').value.trim()};});
+}
+function refreshKunciPernyataanEdit(){
+  var kat=ambilOpsiEdit(); if(!kat.length) kat=[{label:'B',teks:'Benar'},{label:'S',teks:'Salah'}];
+  $('eDaftarPrn').querySelectorAll('.edit-prn').forEach(function(el){
+    var sel=el.querySelector('.ep-kunci'), lama=sel.value;
+    sel.innerHTML=kat.map(function(k){return '<option value="'+esc(k.label)+'">'+esc(k.teks)+' ('+esc(k.label)+')</option>';}).join('');
+    if(kat.some(function(k){return k.label===lama;})) sel.value=lama;
+  });
 }
 async function simpanSoal(id){
-  var r = await api('simpanSoal', { id: id, pertanyaan: $('eTanya').value, materi: $('eMateri').value, gambar_url: $('eGambar').value,
-    pembahasan: $('ePemb').value, kunci: $('eKunci') ? $('eKunci').value : '', status: $('eStatus').value });
+  var data = { id:id, pertanyaan:$('eTanya').value, materi:$('eMateri').value, gambar_url:$('eGambar').value,
+    pembahasan:$('ePemb').value, kunci:$('eKunci') ? $('eKunci').value : '', status:$('eStatus').value };
+  data.opsi = Array.from($('eDaftarOpsi').querySelectorAll('.edit-opt')).map(function(el){return {
+    label:el.querySelector('.eo-label').value, teks:el.querySelector('.eo-teks').value, gambar_url:el.querySelector('.eo-gambar').value
+  };});
+  if(EDIT_SOAL_DATA.soal.tipe==='KATEGORI') data.pernyataan=Array.from($('eDaftarPrn').querySelectorAll('.edit-prn')).map(function(el,i){return {
+    urutan:i+1, teks:el.querySelector('.ep-teks').value, kunci:el.querySelector('.ep-kunci').value
+  };});
+  var r = await api('simpanSoal', data);
   if (!r.ok) return alert(r.pesan);
-  tutupModal(); tarikSoal();
+  await tarikSoal();
+  var kembali = SOAL_KEMBALI_PREVIEW; SOAL_KEMBALI_PREVIEW = null; EDIT_SOAL_DATA = null;
+  if (kembali) await kembali(); else await bukaDetail(id);
+}
+async function batalEditSoal(id){
+  var kembali = SOAL_KEMBALI_PREVIEW; SOAL_KEMBALI_PREVIEW = null;
+  if (kembali) await kembali(); else await bukaDetail(id);
 }
 async function hapusSoal(id){
   if (!confirm('Hapus soal ini beserta opsinya? Tidak bisa dibatalkan.')) return;
   var r = await api('hapusSoal', { id: id });
   if (!r.ok) return alert(r.pesan);
-  tutupModal(); tarikSoal();
+  tutupModal(); await tarikSoal();
 }

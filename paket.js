@@ -1,5 +1,5 @@
 /* Paket Soal (Tahap 4) — memakai api(), esc(), $(), TIPE, tutupModal() dari index.html & soal.js */
-var PK = { paket: [], soal: [], mapel: [], siap: false, pilih: {} };
+var PK = { paket: [], soal: [], mapel: [], siap: false, pilih: {}, preview: null, previewIndex: 0 };
 var LABEL_STATUS = { draf: 'Draf', aktif: 'Aktif', arsip: 'Arsip' };
 var LABEL_FASE = { belum: 'Belum dibuka', buka: 'Dibuka', tutup: 'Berakhir' };
 var CB = 'width:auto;margin:0 10px 0 0;flex:none;';
@@ -32,12 +32,13 @@ function gambarPaket(){
     if (p.status === 'draf') tb = '<button onclick="ubahStatusPaket(\'' + id + '\',\'aktif\')" style="background:#1e40af;color:#fff;border-color:#1e40af">Aktifkan untuk murid</button><button onclick="ubahStatusPaket(\'' + id + '\',\'arsip\')">Arsipkan</button>';
     else if (p.status === 'aktif') tb = '<button onclick="ubahStatusPaket(\'' + id + '\',\'draf\')">Nonaktifkan</button>';
     else tb = '<button onclick="ubahStatusPaket(\'' + id + '\',\'draf\')">Jadikan draf</button>';
-    var edit = p.status === 'arsip' ? '' : '<button onclick="formPaket(\'' + id + '\')">Edit</button>';
+    var edit = p.status === 'arsip' ? '' : '<button onclick="formPaket(\'' + id + '\')">Edit paket</button>';
+    var preview = '<button onclick="previewPaket(\'' + id + '\')">Preview soal</button>'; 
     var fase = p.status === 'aktif' ? '<span class="badge b-' + (p.fase === 'buka' ? 'aktif' : 'draf') + '">' + esc(LABEL_FASE[p.fase]) + '</span>' : '';
     return '<div class="row"><div class="n">' + esc(p.nama) + '<span class="badge b-' + esc(p.status) + '">' + esc(LABEL_STATUS[p.status] || p.status) + '</span>' + fase + '</div>'
       + '<div class="m">' + (p.jenis === 'simulasi' ? 'Simulasi' : 'Latihan') + ' · ' + esc(p.mapel) + ' · ' + p.jumlahSoal + ' soal · ' + p.durasi + ' menit'
       + (p.dikerjakan ? ' · dikerjakan ' + p.dikerjakan + 'x' : '') + '<br>' + jadwalTeks(p.mulai, p.selesai) + '</div>'
-      + edit + tb + '</div>';
+      + preview + edit + tb + '</div>';
   }).join('') || '<p class="sub">Belum ada paket. Tekan "Buat paket baru".</p>';
 }
 async function ubahStatusPaket(id, status){
@@ -146,4 +147,53 @@ async function bukaPaketMurid(jenis){
   var m = document.createElement('div'); m.id = 'modal';
   m.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);overflow:auto;padding:12px;z-index:10';
   m.innerHTML = h; document.body.appendChild(m);
+}
+
+
+/* ---------- Preview paket untuk admin: memakai susunan visual ujian murid ---------- */
+async function previewPaket(id, index){
+  var d = await api('detailPaket', { id: id });
+  if (!d.ok) return alert(d.pesan);
+  var ids = d.soalIds || [];
+  if (!ids.length) return alert('Paket ini belum memiliki soal.');
+  // Ambil detail lengkap tiap soal sesuai urutan paket.
+  var hasil = await Promise.all(ids.map(function(sid){ return api('detailSoal', { id: sid }); }));
+  var gagal = hasil.filter(function(x){ return !x.ok; })[0];
+  if (gagal) return alert(gagal.pesan || 'Ada soal yang gagal dimuat.');
+  PK.preview = { id: id, paket: d.paket, soal: hasil.map(function(x){
+    var s = x.soal;
+    return { id: s.id, tipe: s.tipe, pertanyaan: s.pertanyaan, gambar: s.gambar_url,
+      opsi: (x.opsi || []).map(function(o){ return { label:o.label, teks:o.teks, gambar:o.gambar_url }; }),
+      kategori: s.tipe === 'KATEGORI' ? ((x.opsi || []).length ? x.opsi.map(function(o){ return {label:o.label, teks:o.teks}; }) : [{label:'B',teks:'Benar'},{label:'S',teks:'Salah'}]) : [],
+      pernyataan: (x.pernyataan || []).map(function(p){ return {urutan:p.urutan, teks:p.teks}; }) };
+  }) };
+  PK.previewIndex = Math.max(0, Math.min(Number(index) || 0, PK.preview.soal.length - 1));
+  gambarPreviewPaket();
+}
+function gambarPreviewPaket(){
+  if (!PK.preview) return;
+  var p = PK.preview, i = PK.previewIndex, s = p.soal[i], n = p.soal.length;
+  var isi = '<div class="top"><div><h1>' + esc(p.paket.nama) + '</h1><p class="sub" style="margin:0">Preview admin · ' + esc(p.paket.mapel || 'Campuran') + '</p></div><span class="badge b-draf">Preview</span></div>'
+    + '<div class="card" id="pPreviewSoal">' + lencanaJenis(s) + '<p style="white-space:pre-wrap;margin-top:0"><b>' + (i+1) + '.</b> ' + esc(s.pertanyaan) + '</p>' + gbr(s.gambar)
+    + (s.tipe === 'KATEGORI' ? previewKategori(s) : previewOpsi(s))
+    + '<button class="go" style="margin-top:12px" onclick="editSoalDariPreview(\'' + esc(s.id) + '\',' + i + ')">Edit soal ini</button></div>'
+    + '<div class="nav"><button ' + (i===0?'disabled':'') + ' onclick="geserPreview(-1)">‹ Sebelumnya</button><span class="sub" style="margin:0">Soal ' + (i+1) + ' dari ' + n + '</span><button ' + (i===n-1?'disabled':'') + ' onclick="geserPreview(1)">Berikutnya ›</button></div>'
+    + '<div class="grid">' + p.soal.map(function(x,k){ return '<button class="' + (k===i?'skrg':'') + '" onclick="pilihPreview(' + k + ')">' + (k+1) + '</button>'; }).join('') + '</div>'
+    + '<button class="go" style="background:#fff;color:#1e40af;border:1px solid #c7d2fe;margin-top:12px" onclick="tutupModal()">Tutup preview</button>';
+  bukaModalHtml(isi);
+}
+function previewOpsi(s){
+  return s.opsi.map(function(o,k){ return '<div class="opt" style="cursor:default">' + ind(s.tipe,false) + '<span class="hl">' + esc(o.label) + '.</span><span>' + esc(o.teks) + gbr(o.gambar) + '</span></div>'; }).join('');
+}
+function previewKategori(s){
+  var kat = s.kategori || [{label:'B',teks:'Benar'},{label:'S',teks:'Salah'}];
+  return '<div class="tabelkat"><table class="tkat"><thead><tr><th>Pernyataan</th>' + kat.map(function(k){return '<th>'+esc(k.teks)+'</th>';}).join('') + '</tr></thead><tbody>'
+    + s.pernyataan.map(function(x){return '<tr><td style="white-space:pre-wrap">'+esc(x.urutan)+'. '+esc(x.teks)+'</td>'+kat.map(function(){return '<td class="c">'+ind('BS',false)+'</td>';}).join('')+'</tr>';}).join('')
+    + '</tbody></table></div>';
+}
+function geserPreview(d){ pilihPreview(PK.previewIndex+d); }
+function pilihPreview(i){ if (!PK.preview || i<0 || i>=PK.preview.soal.length) return; PK.previewIndex=i; gambarPreviewPaket(); }
+function editSoalDariPreview(id, index){
+  PK.previewIndex = index;
+  bukaDetail(id, function(){ previewPaket(PK.preview.id, PK.previewIndex); });
 }

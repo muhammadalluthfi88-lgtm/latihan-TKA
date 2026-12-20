@@ -209,19 +209,62 @@ function apiSimpanSoal(token, d) {
   if (d.status !== 'aktif' && d.status !== 'nonaktif') throw new Error('Status tidak valid.');
   const gambar = gambarAman_(d.gambar_url);
   if (gambar && !/^https?:\/\//i.test(gambar)) throw new Error('Link gambar harus diawali http atau https.');
-  const ubahan = { pertanyaan: pertanyaan, materi: String(d.materi || '').trim(), gambar_url: gambar,
-    pembahasan: String(d.pembahasan || '').trim(), status: d.status };
+
+  const opsiLama = bacaSemua_('OPSI').filter(function (o) { return String(o.id_soal) === String(s.id_soal); });
+  const prnLama = bacaSemua_('PERNYATAAN').filter(function (o) { return String(o.id_soal) === String(s.id_soal); });
+  const opsiMasuk = Array.isArray(d.opsi) ? d.opsi : opsiLama.map(function(o){ return { label:o.label, teks:o.teks, gambar_url:o.gambar_url, benar:String(o.benar)==='TRUE' }; });
+  const prnMasuk = Array.isArray(d.pernyataan) ? d.pernyataan : prnLama.map(function(p){ return { urutan:p.urutan, teks:p.teks, kunci:p.kunci }; });
+  const labelTerpakai = {};
+  const opsiBaru = opsiMasuk.map(function(o, i) {
+    const label = String(o.label || String.fromCharCode(65+i)).trim().toUpperCase();
+    const teks = String(o.teks || '').trim();
+    const gbr = gambarAman_(o.gambar_url);
+    if (!/^[A-Z]$/.test(label)) throw new Error('Label opsi harus satu huruf A-Z.');
+    if (labelTerpakai[label]) throw new Error('Label opsi ' + label + ' digunakan lebih dari sekali.');
+    labelTerpakai[label] = true;
+    if (!teks && !gbr) throw new Error('Opsi ' + label + ' harus memiliki teks atau gambar.');
+    if (gbr && !/^https?:\/\//i.test(gbr)) throw new Error('Link gambar opsi ' + label + ' harus diawali http atau https.');
+    return { label:label, teks:teks, gambar_url:gbr, benar:o.benar === true || String(o.benar).toUpperCase() === 'TRUE' };
+  });
+  if (s.tipe !== 'KATEGORI' && opsiBaru.length < 2) throw new Error('Soal harus memiliki minimal 2 opsi.');
+  if (s.tipe === 'KATEGORI' && opsiBaru.length === 1) throw new Error('Kategori bebas harus memiliki minimal 2 kategori.');
+
+  let kunci = [];
   if (s.tipe === 'PG' || s.tipe === 'MCMA') {
-    const kunci = kunciKeDaftar_(d.kunci);
-    const opsi = bacaSemua_('OPSI').filter(function (o) { return String(o.id_soal) === String(s.id_soal); });
-    const labels = opsi.map(function (o) { return String(o.label); });
-    if (kunci.some(function (k) { return labels.indexOf(k) < 0; })) throw new Error('Kunci harus salah satu label opsi: ' + labels.join(', '));
+    kunci = kunciKeDaftar_(d.kunci);
+    if (kunci.some(function(k){ return !labelTerpakai[k]; })) throw new Error('Kunci harus sesuai label opsi yang tersedia: ' + Object.keys(labelTerpakai).join(', '));
     if (s.tipe === 'PG' && kunci.length !== 1) throw new Error('Soal PG harus punya tepat 1 kunci.');
     if (s.tipe === 'MCMA' && kunci.length < 2) throw new Error('Soal MCMA harus punya minimal 2 kunci.');
-    ubahan.kunci = kunci.join(',');
-    opsi.forEach(function (o) { ubah_('OPSI', o._baris, { benar: kunci.indexOf(String(o.label)) >= 0 ? 'TRUE' : 'FALSE' }); });
+    opsiBaru.forEach(function(o){ o.benar = kunci.indexOf(o.label) >= 0; });
+  } else {
+    if (prnMasuk.length < 1) throw new Error('Soal kategori harus memiliki minimal 1 pernyataan.');
+    const kategori = opsiBaru.length ? opsiBaru : [{label:'B',teks:'Benar'},{label:'S',teks:'Salah'}];
+    prnMasuk.forEach(function(p){
+      const v = String(p.kunci || '').trim();
+      const cocok = kategori.filter(function(o){ return o.label.toLowerCase() === v.toLowerCase() || o.teks.toLowerCase() === v.toLowerCase(); })[0];
+      if (!cocok) throw new Error('Kunci pernyataan nomor ' + p.urutan + ' harus salah satu kategori: ' + kategori.map(function(o){return o.teks;}).join(', '));
+      p.kunci = cocok.label;
+      p.teks = String(p.teks || '').trim();
+      if (!p.teks) throw new Error('Teks pernyataan nomor ' + p.urutan + ' tidak boleh kosong.');
+    });
   }
+
+  const ubahan = { pertanyaan: pertanyaan, materi: String(d.materi || '').trim(), gambar_url: gambar,
+    pembahasan: String(d.pembahasan || '').trim(), status: d.status };
+  if (s.tipe !== 'KATEGORI') ubahan.kunci = kunci.join(',');
   ubah_('SOAL', s._baris, ubahan);
+
+  // Opsi dan pernyataan disimpan pada record global soal yang sama; semua paket pemakai ikut diperbarui.
+  const idsOpsiLama = {};
+  opsiLama.forEach(function(o){ idsOpsiLama[String(o.label)] = o; });
+  const barisOpsiHapus = opsiLama.map(function(o){return o._baris;});
+  hapusBaris_('OPSI', barisOpsiHapus);
+  tambahBanyak_('OPSI', opsiBaru.map(function(o){ return { id_opsi:idBaru_('OPS'), id_soal:s.id_soal, label:o.label, teks:o.teks, gambar_url:o.gambar_url, benar:o.benar?'TRUE':'FALSE' }; }));
+
+  hapusBaris_('PERNYATAAN', prnLama.map(function(p){return p._baris;}));
+  if (s.tipe === 'KATEGORI') {
+    tambahBanyak_('PERNYATAAN', prnMasuk.map(function(p,i){ return { id_pernyataan:idBaru_('PRN'), id_soal:s.id_soal, urutan:i+1, teks:String(p.teks).trim(), kunci:String(p.kunci) }; }));
+  }
   return { ok: true };
 }
 function apiHapusSoal(token, id) {
