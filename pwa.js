@@ -38,29 +38,46 @@
       + '<h2 style="text-align:center;margin:12px 0 8px">Wajib Instal Aplikasi</h2>'
       + '<p class="sub" style="text-align:center">Aplikasi TKA hanya dapat digunakan melalui aplikasi yang sudah terpasang. Akses melalui browser tidak diizinkan.</p>'
       + '<div style="font-size:14px;line-height:1.65;color:#334155;margin:14px 0">' + panduan() + '</div>'
-      + '<button class="go" id="pwaInstall" style="display:none">Instal Aplikasi Sekarang</button>'
+      + '<button class="go" id="pwaInstall" type="button" style="display:block;cursor:pointer">Instal Aplikasi Sekarang</button>'
       + '<p id="pwaStatus" style="font-size:13px;line-height:1.5;color:#475569;text-align:center;margin:12px 0 0">Setelah instalasi, tutup browser lalu buka aplikasi TKA dari ikon di layar utama.</p>'
       + '</div>';
     document.body.appendChild(overlay);
     var btn = document.getElementById('pwaInstall');
-    if (deferredPrompt) {
-      btn.style.display = 'block';
-      btn.onclick = async function(){
-        btn.disabled = true;
-        try {
-          await deferredPrompt.prompt();
-          var choice = await deferredPrompt.userChoice;
-          if (choice && choice.outcome === 'accepted') {
-            document.getElementById('pwaStatus').textContent = 'Permintaan instalasi diterima. Tunggu sampai selesai, tutup browser, lalu buka aplikasi dari ikon TKA.';
-          } else {
-            document.getElementById('pwaStatus').textContent = 'Instalasi belum dilakukan. Aplikasi tetap terkunci sampai TKA diinstal dan dibuka dari ikonnya.';
-          }
-        } catch (e) {
-          document.getElementById('pwaStatus').textContent = 'Instal melalui menu browser sesuai petunjuk di atas.';
+    var status = document.getElementById('pwaStatus');
+    // Tombol selalu aktif. Prompt otomatis dipakai bila Chrome menyediakannya;
+    // jika tidak, tombol menampilkan langkah instalasi manual.
+    btn.disabled = false;
+    btn.onclick = async function(){
+      if (!deferredPrompt) {
+        status.textContent = platform() === 'android'
+          ? 'Chrome belum menampilkan dialog instalasi otomatis. Ketuk menu ⋮ di kanan atas, pilih "Instal aplikasi" atau "Tambahkan ke layar utama", lalu konfirmasi Instal.'
+          : platform() === 'ios'
+            ? 'Di iPhone/iPad, ketuk Bagikan di Safari, pilih Tambah ke Layar Utama, lalu ketuk Tambah.'
+            : 'Prompt otomatis belum tersedia. Buka menu browser (⋮ atau ⋯), pilih "Instal aplikasi" atau "Install this site as an app", lalu konfirmasi.';
+        return;
+      }
+      var promptEvent = deferredPrompt;
+      deferredPrompt = null;
+      btn.disabled = true;
+      try {
+        await promptEvent.prompt();
+        var choice = await promptEvent.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          status.textContent = 'Permintaan instalasi diterima. Tunggu sampai selesai, tutup browser, lalu buka aplikasi dari ikon TKA.';
+          btn.style.display = 'none';
+        } else {
+          status.textContent = 'Instalasi belum dilakukan. Ketuk menu browser ⋮ lalu pilih Instal aplikasi atau Tambahkan ke layar utama.';
+          btn.disabled = false;
+          btn.textContent = 'Cara Instal Aplikasi';
         }
-        deferredPrompt = null;
-        btn.style.display = 'none';
-      };
+      } catch (e) {
+        status.textContent = 'Dialog instalasi tidak dapat dibuka. Gunakan menu browser ⋮ lalu pilih Instal aplikasi atau Tambahkan ke layar utama.';
+        btn.disabled = false;
+        btn.textContent = 'Cara Instal Aplikasi';
+      }
+    };
+    if (!deferredPrompt) {
+      status.textContent = 'Jika tombol tidak membuka dialog otomatis, gunakan menu Chrome ⋮ lalu pilih Instal aplikasi atau Tambahkan ke layar utama.';
     }
   }
 
@@ -69,7 +86,9 @@
     deferredPrompt = e;
     if (document.getElementById('ovPwa')) {
       var b = document.getElementById('pwaInstall');
-      if (b) b.style.display = 'block';
+      if (b) { b.style.display = 'block'; b.disabled = false; b.textContent = 'Instal Aplikasi Sekarang'; }
+      var st = document.getElementById('pwaStatus');
+      if (st) st.textContent = 'Chrome siap menampilkan dialog instalasi. Ketuk tombol Instal Aplikasi Sekarang.';
     } else tampil();
   });
   window.addEventListener('appinstalled', function(){
