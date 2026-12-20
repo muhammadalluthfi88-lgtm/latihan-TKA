@@ -1,54 +1,84 @@
-/* Cek pemasangan PWA saat aplikasi dibuka; jika belum terpasang, arahkan untuk memasang. */
+/* Wajib menggunakan aplikasi PWA yang terpasang. Browser biasa tidak diberi akses. */
 (function(){
-  var tunda = null;
-  function terpasang(){
-    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true
-      || document.referrer.indexOf('android-app://') === 0;
-  }
-  function sesi(k, v){ try { v === undefined ? null : sessionStorage.setItem(k, v); return sessionStorage.getItem(k); } catch (e) { return null; } }
+  'use strict';
+  var deferredPrompt = null;
+  var sudahTerpasang = function(){
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+      || window.navigator.standalone === true
+      || (document.referrer || '').indexOf('android-app://') === 0;
+  };
 
-  // Deteksi hanya berdasarkan mode pembukaan saat ini. Jangan simpan status terpasang
-  // di localStorage karena nilainya tetap ada setelah PWA di-uninstall.
-  if (terpasang()) return;
-  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); tunda = e; if (sesi('tka_pwa_tutup')) return; tutup(); tampil(); });
-  window.addEventListener('appinstalled', function(){ tutup(); alert('Aplikasi berhasil dipasang. Buka dari layar utama.'); });
+  // Jika dibuka dari ikon aplikasi (standalone), tidak perlu menampilkan gerbang.
+  if (sudahTerpasang()) {
+    window.__TKA_PWA_ALLOWED__ = true;
+    return;
+  }
+  window.__TKA_PWA_ALLOWED__ = false;
 
   function platform(){
-    var u = navigator.userAgent || '';
-    if (/iphone|ipad|ipod/i.test(u) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
-    if (/android/i.test(u)) return 'android';
+    var ua = navigator.userAgent || '';
+    if (/iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
+    if (/android/i.test(ua)) return 'android';
     return 'desktop';
   }
-  function tutup(){ var e = document.getElementById('ovPwa'); if (e) e.remove(); }
   function panduan(){
     var p = platform();
-    if (p === 'ios') return '<ol><li>Buka halaman ini di <b>Safari</b>.</li><li>Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li><li>Pilih <b>Tambah ke Layar Utama</b>, lalu ketuk <b>Tambah</b>.</li></ol>';
-    if (p === 'android') return '<ol><li>Ketuk menu <b>⋮</b> di pojok kanan atas Chrome.</li><li>Pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</li><li>Ketuk <b>Instal</b>.</li></ol>';
-    return '<ol><li>Klik ikon <b>Instal</b> di ujung kanan kolom alamat browser, atau menu <b>⋮</b> → <b>Instal aplikasi</b>.</li><li>Klik <b>Instal</b>.</li></ol>';
+    if (p === 'ios') return '<ol><li>Buka halaman ini menggunakan <b>Safari</b>.</li><li>Ketuk tombol <b>Bagikan</b>.</li><li>Pilih <b>Tambah ke Layar Utama</b>, lalu ketuk <b>Tambah</b>.</li><li>Tutup Safari, kemudian buka aplikasi TKA dari ikon di layar utama.</li></ol>';
+    if (p === 'android') return '<ol><li>Pastikan halaman ini dibuka melalui <b>Google Chrome</b>.</li><li>Ketuk menu <b>⋮</b> di pojok kanan atas.</li><li>Pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</li><li>Ketuk <b>Instal</b>, lalu tutup Chrome.</li><li>Buka TKA melalui ikon aplikasi yang sudah terpasang.</li></ol>';
+    return '<ol><li>Buka alamat aplikasi melalui browser yang mendukung instalasi PWA (misalnya Chrome atau Edge).</li><li>Pilih menu browser <b>Instal aplikasi</b>.</li><li>Setelah terpasang, tutup browser dan buka TKA dari ikon aplikasi.</li></ol>';
   }
   function tampil(){
-    if (document.getElementById('ovPwa')) return;
-    if (typeof UJ !== 'undefined' && UJ && UJ.s) return;               // jangan ganggu saat ujian berjalan
-    var d = document.createElement('div'); d.id = 'ovPwa'; d.className = 'ovTka'; d.style.zIndex = 99997;
-    d.innerHTML = '<div class="bxTka" style="text-align:left"><div style="text-align:center"><span class="tkaBadge" style="font-size:20px;padding:8px 14px">TKA</span></div>'
-      + '<h2 style="text-align:center;margin:10px 0 6px">Pasang Aplikasi</h2>'
-      + '<p class="sub" style="text-align:center">Aplikasi belum terpasang di perangkat ini. Pasang agar mudah dibuka dari layar utama dan tampil layar penuh seperti tes sebenarnya.</p>'
-      + (tunda ? '' : '<div style="font-size:14px;line-height:1.6;color:#334155;margin-bottom:12px">' + panduan() + '</div>')
-      + (tunda ? '<button class="go" id="pwaYa">Pasang Sekarang</button>' : '')
-      + '<button class="go putih" id="pwaNanti">' + (tunda ? 'Nanti saja' : 'Mengerti') + '</button></div>';
-    document.body.appendChild(d);
-    var ya = document.getElementById('pwaYa');
-    if (ya) ya.onclick = async function(){
-      try { tunda.prompt(); await tunda.userChoice; } catch (e) {}
-      tunda = null; tutup();
-    };
-    document.getElementById('pwaNanti').onclick = function(){ sesi('tka_pwa_tutup', '1'); tutup(); };
+    if (!document.body || document.getElementById('ovPwa')) return;
+    var overlay = document.createElement('div');
+    overlay.id = 'ovPwa';
+    overlay.className = 'ovTka';
+    overlay.style.cssText = 'z-index:2147483647;position:fixed;inset:0;overflow:auto;';
+    overlay.innerHTML = '<div class="bxTka" style="text-align:left;max-height:90vh;overflow:auto">'
+      + '<div style="text-align:center"><span class="tkaBadge" style="font-size:20px;padding:8px 14px">TKA</span></div>'
+      + '<h2 style="text-align:center;margin:12px 0 8px">Wajib Instal Aplikasi</h2>'
+      + '<p class="sub" style="text-align:center">Aplikasi TKA hanya dapat digunakan melalui aplikasi yang sudah terpasang. Akses melalui browser tidak diizinkan.</p>'
+      + '<div style="font-size:14px;line-height:1.65;color:#334155;margin:14px 0">' + panduan() + '</div>'
+      + '<button class="go" id="pwaInstall" style="display:none">Instal Aplikasi Sekarang</button>'
+      + '<p id="pwaStatus" style="font-size:13px;line-height:1.5;color:#475569;text-align:center;margin:12px 0 0">Setelah instalasi, tutup browser lalu buka aplikasi TKA dari ikon di layar utama.</p>'
+      + '</div>';
+    document.body.appendChild(overlay);
+    var btn = document.getElementById('pwaInstall');
+    if (deferredPrompt) {
+      btn.style.display = 'block';
+      btn.onclick = async function(){
+        btn.disabled = true;
+        try {
+          await deferredPrompt.prompt();
+          var choice = await deferredPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            document.getElementById('pwaStatus').textContent = 'Permintaan instalasi diterima. Tunggu sampai selesai, tutup browser, lalu buka aplikasi dari ikon TKA.';
+          } else {
+            document.getElementById('pwaStatus').textContent = 'Instalasi belum dilakukan. Aplikasi tetap terkunci sampai TKA diinstal dan dibuka dari ikonnya.';
+          }
+        } catch (e) {
+          document.getElementById('pwaStatus').textContent = 'Instal melalui menu browser sesuai petunjuk di atas.';
+        }
+        deferredPrompt = null;
+        btn.style.display = 'none';
+      };
+    }
   }
-  // Tunggu sebentar: browser berbasis Chrome mengirim beforeinstallprompt setelah halaman dimuat.
-  window.addEventListener('load', function(){
-    setTimeout(function(){
-      if (terpasang() || sesi('tka_pwa_tutup')) return;
-      tampil();
-    }, 1500);
+
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault();
+    deferredPrompt = e;
+    if (document.getElementById('ovPwa')) {
+      var b = document.getElementById('pwaInstall');
+      if (b) b.style.display = 'block';
+    } else tampil();
   });
+  window.addEventListener('appinstalled', function(){
+    var status = document.getElementById('pwaStatus');
+    if (status) status.textContent = 'Aplikasi berhasil diinstal. Tutup browser ini dan buka TKA dari ikon aplikasi. Halaman browser ini tetap tidak dapat digunakan.';
+    var b = document.getElementById('pwaInstall');
+    if (b) b.style.display = 'none';
+  });
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tampil, {once:true});
+  else tampil();
 })();
