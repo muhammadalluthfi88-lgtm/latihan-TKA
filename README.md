@@ -61,3 +61,8 @@ Semua file berada di root (tanpa folder):
 - Password murid hanya tersimpan sebagai hash, jadi kartu dibuat dari kolom password di sheet IMPOR_MURID (selama belum dibersihkan). Reset password lewat aplikasi ikut memperbarui kolom itu agar kartu tetap cocok.
 - Judul, subjudul, dan tahun kartu bisa diubah di sheet PENGATURAN: kunci kartu_judul, kartu_subjudul, kartu_tahun (jika belum ada, tambahkan barisnya; bawaan: KARTU LOGIN, LATIHAN TKA UPT SDN 164 GRESIK, 2027).
 - Cetak: tombol Cetak / Simpan PDF membuka dialog cetak browser; pilih A4, skala 100%, matikan header dan footer.
+
+
+## Versi aplikasi
+- Versi tampilan saat ini: **v26** (ditampilkan di bagian bawah aplikasi).
+- Service worker menggunakan cache `tka-v26` agar perangkat mengambil cangkang aplikasi versi terbaru.
