@@ -1,3 +1,2 @@
 // Ganti dengan URL Web App Apps Script (berakhiran /exec)
-// sudah diarahkan ke supabase
-var API_URL = 'https://tecbvuzpmfbfphwloror.supabase.co/functions/v1/tka-api';
+var API_URL = 'https://tecbvuzpmfbfphwloror.supabase.co/functions/v1/tka-api'; // sudah diarahkan ke supabase
