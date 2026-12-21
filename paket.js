@@ -72,8 +72,7 @@ async function formPaket(id){
     + lbl('Durasi (menit)') + '<input id="pDurasi" type="number" min="1" max="300" value="' + esc(p.durasi) + '"' + dis + '>'
     + lbl('Dibuka mulai (wajib untuk simulasi)') + '<input id="pMulai" type="datetime-local" value="' + dt(p.mulai) + '">'
     + lbl('Ditutup pada (wajib untuk simulasi)') + '<input id="pSelesai" type="datetime-local" value="' + dt(p.selesai) + '">'
-    + lbl('Batas percobaan per murid (0 = tanpa batas)') + '<input id="pBatas" type="number" min="0" max="99" value="' + esc(p.batas) + '">'
-    + lbl('Boleh mengulang?') + '<select id="pUlang">' + opt('TRUE', 'Boleh mengulang', p.ulang) + opt('FALSE', 'Hanya sekali', !p.ulang) + '</select>'
+    + '<p class="sub">Kesempatan mengerjakan: tidak dibatasi. Murid boleh mengulang berkali-kali.</p>'
     + lbl('Acak urutan soal') + '<select id="pAcakSoal"' + dis + '>' + opt('FALSE', 'Tidak', !p.acakSoal) + opt('TRUE', 'Ya', p.acakSoal) + '</select>'
     + lbl('Acak urutan opsi jawaban') + '<select id="pAcakOpsi"' + dis + '>' + opt('FALSE', 'Tidak', !p.acakOpsi) + opt('TRUE', 'Ya', p.acakOpsi) + '</select>'
     + '<h2>Pilih soal <span id="jmlPilih" class="sub"></span></h2>'
@@ -115,7 +114,7 @@ async function simpanPaket(id){
   var ids = PK.soal.filter(function(s){ return PK.pilih[s.id]; }).map(function(s){ return s.id; });
   var r = await api('simpanPaket', { id: id, nama: $('pNama').value, jenis: $('pJenis').value, mapel: $('pMapel').value,
     deskripsi: $('pDesk').value, durasi: $('pDurasi').value, mulai: $('pMulai').value, selesai: $('pSelesai').value,
-    batas: $('pBatas').value, ulang: $('pUlang').value === 'TRUE', acakSoal: $('pAcakSoal').value === 'TRUE',
+    batas: 0, ulang: true, acakSoal: $('pAcakSoal').value === 'TRUE',
     acakOpsi: $('pAcakOpsi').value === 'TRUE', soalIds: ids });
   if (!r.ok) return alert(r.pesan);
   tutupModal(); tarikPaket();
@@ -136,7 +135,7 @@ async function bukaPaketMurid(jenis){
     + '<p class="sub">' + (jenis === 'simulasi' ? 'Ujian dengan jadwal dari guru.' : 'Belajar mandiri kapan saja selama paket dibuka.') + '</p>'
     + (d.map(function(p){
       var info = esc(p.mapel) + ' · ' + p.jumlahSoal + ' soal · ' + p.durasi + ' menit<br>' + jadwalTeks(p.mulai, p.selesai)
-        + '<br>Percobaan: ' + p.percobaan + (p.batas ? ' dari ' + p.batas : '') + (p.nilaiTerakhir != null ? ' · nilai terakhir: ' + p.nilaiTerakhir : '');
+        + '<br>Percobaan: ' + p.percobaan + ' · tanpa batas' + (p.nilaiTerakhir != null ? ' · nilai terakhir: ' + p.nilaiTerakhir : '');
       return '<div class="row"><div class="n">' + esc(p.nama) + '<span class="badge b-' + (p.bisaMulai ? 'aktif' : 'draf') + '">' + esc(LABEL_FASE[p.fase]) + '</span></div>'
         + (p.deskripsi ? '<div class="m">' + esc(p.deskripsi) + '</div>' : '') + '<div class="m">' + info + '</div>'
         + (p.bisaMulai ? '<button onclick="mulaiPaket(\'' + esc(p.id) + '\')" style="background:#1e40af;color:#fff;border-color:#1e40af">Mulai</button>'

@@ -241,8 +241,6 @@ function apiMulaiSesi(token, idPaket) {
     const fase = fasePaket_(paket, sekarangMenit_());
     if (fase === 'belum') throw new Error('Paket ini belum dibuka.');
     if (fase === 'tutup') throw new Error('Waktu pengerjaan paket ini sudah berakhir.');
-    const batas = Number(paket.batas_percobaan) || 0;
-    if (batas > 0 && milik.length >= batas) throw new Error('Batas percobaan sudah habis.');
     const ids = idSoalPaket_(idPaket);
     if (!ids.length) throw new Error('Paket belum punya soal.');
 

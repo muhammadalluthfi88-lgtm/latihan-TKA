@@ -66,8 +66,8 @@ function bacaPaketInput_(d) {
   if (ids.length > 200) throw new Error('Maksimal 200 soal per paket.');
   return {
     nama: nama, jenis: jenis, idMapel: idMapel, deskripsi: String(d.deskripsi || '').trim().slice(0, 500),
-    durasi: durasi, batas: batas, mulai: mulai, selesai: selesai, ids: ids,
-    ulang: d.ulang === false || String(d.ulang).toUpperCase() === 'FALSE' ? 'FALSE' : 'TRUE',
+    durasi: durasi, batas: 0, mulai: mulai, selesai: selesai, ids: ids,
+    ulang: 'TRUE',
     acakSoal: d.acakSoal === true || String(d.acakSoal).toUpperCase() === 'TRUE' ? 'TRUE' : 'FALSE',
     acakOpsi: d.acakOpsi === true || String(d.acakOpsi).toUpperCase() === 'TRUE' ? 'TRUE' : 'FALSE'
   };
@@ -272,12 +272,10 @@ function apiPaketMurid(token) {
   const daftar = bacaSemua_('PAKET').filter(function (p) {
     return String(p.status) === 'aktif' && (jumlah[p.id_paket] || 0) > 0;
   }).map(function (p) {
-    const fase = fasePaket_(p, sekarang), batas = Number(p.batas_percobaan) || 0, pakai = percobaan[p.id_paket] || 0;
+    const fase = fasePaket_(p, sekarang), batas = 0, pakai = percobaan[p.id_paket] || 0;
     let alasan = '';
     if (fase === 'belum') alasan = 'Belum dibuka.';
     else if (fase === 'tutup') alasan = 'Waktu pengerjaan sudah berakhir.';
-    else if (!benar_(p.izin_mengulang) && pakai >= 1) alasan = 'Paket ini hanya boleh dikerjakan sekali.';
-    else if (batas > 0 && pakai >= batas) alasan = 'Batas percobaan sudah habis.';
     if (berjalan[p.id_paket]) alasan = '';   // pengerjaan yang sedang berjalan boleh dilanjutkan
     return {
       id: p.id_paket, nama: p.nama_paket, jenis: p.jenis, mapel: mapel[p.id_mapel] || 'Campuran', deskripsi: p.deskripsi,
@@ -342,11 +340,10 @@ function apiPaketAktif(token) {
       const jml = v.reduce(function (a, b) { return a + b; }, 0);
       ringkas = { tertinggi: Math.max.apply(null, v), terendah: Math.min.apply(null, v), rata: Math.round(jml / v.length * 10) / 10, jumlah: v.length };
     }
-    const fase = fasePaket_(p, sekarangMenit_()), batas = Number(p.batas_percobaan) || 0;
+    const fase = fasePaket_(p, sekarangMenit_()), batas = 0;
     let alasan = '';
     if (fase === 'belum') alasan = 'Tes ini belum dibuka.';
     else if (fase === 'tutup') alasan = 'Waktu pengerjaan tes ini sudah berakhir.';
-    else if (batas > 0 && milik.length >= batas) alasan = 'Batas percobaan sudah habis.';
     return {
       ok: true, ada: true, token: tokenUjian_(),
       paket: { id: p.id_paket, nama: p.nama_paket, mapel: mapel[p.id_mapel] || 'Campuran', deskripsi: p.deskripsi, jumlahSoal: jumlah[p.id_paket], durasi: Number(p.durasi_menit) },
