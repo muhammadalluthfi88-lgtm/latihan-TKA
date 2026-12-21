@@ -253,7 +253,6 @@
 <div id="vAlur" class="hide"></div>
 
 <script src="config.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
   var peran = 'murid', token = '', semuaMurid = [];
   try { token = localStorage.getItem('tka_token') || ''; } catch (e) {}
@@ -343,15 +342,15 @@
   if (token) api('cekSesi').then(function(r){ if (r.ok) mulai(r.user); else simpanToken(''); }).catch(function(){});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
-<script src="soal.js?v=22"></script>
-<script src="paket.js?v=22"></script>
-<script src="ujian.js?v=22"></script>
-<script src="alur.js?v=22"></script>
-<script src="pwa.js?v=25"></script>
-<script src="hasil.js?v=22"></script>
-<script src="laporan.js?v=22"></script>
-<script src="kartu.js?v=22"></script>
+<script src="soal.js?v=27"></script>
+<script src="paket.js?v=27"></script>
+<script src="ujian.js?v=27"></script>
+<script src="alur.js?v=27"></script>
+<script src="pwa.js?v=27"></script>
+<script src="hasil.js?v=27"></script>
+<script src="laporan.js?v=27"></script>
+<script src="kartu.js?v=27"></script>
 
-<div id="appVersion" aria-label="Versi aplikasi">Versi aplikasi: v26</div>
+<div id="appVersion" aria-label="Versi aplikasi">Versi aplikasi: v27</div>
 </body>
 </html>

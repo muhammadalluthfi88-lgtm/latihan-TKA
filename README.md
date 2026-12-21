@@ -64,5 +64,14 @@ Semua file berada di root (tanpa folder):
 
 
 ## Versi aplikasi
-- Versi tampilan saat ini: **v26** (ditampilkan di bagian bawah aplikasi).
-- Service worker menggunakan cache `tka-v26` agar perangkat mengambil cangkang aplikasi versi terbaru.
+- Versi tampilan saat ini: **v27** (ditampilkan di bagian bawah aplikasi).
+- Service worker menggunakan cache `tka-v27` agar perangkat mengambil cangkang aplikasi versi terbaru.
+
+
+## Perbaikan kecepatan (v27)
+- **Galat "Batas waktu penguncian habis" dihilangkan.** Sebelumnya hampir semua fungsi (termasuk membuka daftar paket) memegang kunci global sampai 20 detik. Sekarang kunci hanya dipegang selama proses menulis (milidetik, fungsi `kunciSingkat_` di Database.gs) dan tidak pernah menimbulkan galat: jika kunci tidak didapat dalam 5 detik, proses tetap jalan.
+- Sheet yang jarang berubah (PENGATURAN, MAPEL, PAKET, PAKET_SOAL, SOAL, OPSI, PERNYATAAN) disimpan di cache dan otomatis dibuang saat diubah lewat aplikasi. Jika diedit langsung di Spreadsheet, perubahan terbaca paling lama 2 menit kemudian.
+- Simpan jawaban hanya membaca 2 kolom sheet JAWABAN (bukan seluruh sheet) dan menulis satu baris sekali jalan.
+- Ubah beberapa kolom dalam satu baris = 1 baca + 1 tulis; hapus baris berurutan = 1 panggilan; hash password memakai konversi hex lebih cepat (hasil sama, password lama tetap berlaku).
+- Tampilan: pustaka Excel (XLSX) dimuat hanya saat Template/Impor dipakai; service worker membuka aplikasi dari cache lebih dulu lalu memperbarui di latar belakang.
+- Deploy ulang: salin semua file .gs ke Apps Script (Database.gs, Auth.gs, Soal.gs, Paket.gs, Ujian.gs, Laporan.gs), lalu Deploy → Manage deployments → Edit → New version. Unggah file tampilan ke GitHub.

@@ -92,24 +92,40 @@ function normalisasiJawaban_(t, mentah) {
   });
   return Object.keys(hasil).length ? JSON.stringify(hasil) : '';
 }
-function jawabanSesi_(idSesi) {
-  const peta = {};
-  bacaSemua_('JAWABAN').forEach(function (r) { if (String(r.id_sesi) === String(idSesi)) peta[String(r.id_soal)] = r; });
+// Peta id_soal -> nomor baris jawaban sesi ini. Hanya 2 kolom yang dibaca (bukan seluruh sheet).
+function barisJawaban_(idSesi) {
+  const sh = sheet_('JAWABAN'), last = sh.getLastRow(), peta = {};
+  if (last < 2) return peta;
+  const v = sh.getRange(2, 1, last - 1, 2).getValues(), id = String(idSesi);
+  for (let i = 0; i < v.length; i++) if (String(v[i][0]) === id) peta[String(v[i][1])] = i + 2;
   return peta;
 }
-// Pemanggil memegang lock. daftar: [{id, j}]
+function jawabanSesi_(idSesi) {
+  const baris = barisJawaban_(idSesi), ids = Object.keys(baris), hasil = {};
+  if (!ids.length) return hasil;
+  let min = 1e9, max = 0;
+  ids.forEach(function (k) { if (baris[k] < min) min = baris[k]; if (baris[k] > max) max = baris[k]; });
+  const v = sheet_('JAWABAN').getRange(min, 3, max - min + 1, 1).getValues();
+  ids.forEach(function (k) { hasil[k] = { _baris: baris[k], jawaban: v[baris[k] - min][0] }; });
+  return hasil;
+}
+// daftar: [{id, j}]. Validasi di luar kunci; kunci hanya dipegang saat menulis.
 function simpanBatch_(sesi, daftar) {
-  const ids = JSON.parse(sesi.urutan_soal);
-  const soal = petaSoalLengkap_(ids);
-  const ada = jawabanSesi_(sesi.id_sesi), baru = [], sekarang = waktuSekarang_();
-  (daftar || []).forEach(function (x) {
+  if (!daftar || !daftar.length) return;
+  const ids = JSON.parse(sesi.urutan_soal), soal = petaSoalLengkap_(ids);
+  const valid = daftar.map(function (x) {
     const id = String(x.id);
-    if (ids.indexOf(id) < 0) throw new Error('Soal tidak termasuk dalam pengerjaan ini.');
-    const j = normalisasiJawaban_(soal[id], x.j);
-    if (ada[id]) { ubah_('JAWABAN', ada[id]._baris, { jawaban: j, diperbarui_pada: sekarang }); ada[id].jawaban = j; }
-    else if (j !== '') baru.push({ id_sesi: sesi.id_sesi, id_soal: id, jawaban: j, diperbarui_pada: sekarang });
+    if (ids.indexOf(id) < 0 || !soal[id]) throw new Error('Soal tidak termasuk dalam pengerjaan ini.');
+    return { id: id, j: normalisasiJawaban_(soal[id], x.j) };
   });
-  tambahBanyak_('JAWABAN', baru);
+  kunciSingkat_(function () {
+    const baris = barisJawaban_(sesi.id_sesi), sekarang = waktuSekarang_(), sh = sheet_('JAWABAN'), baru = [];
+    valid.forEach(function (x) {
+      if (baris[x.id]) sh.getRange(baris[x.id], 3, 1, 2).setValues([[x.j, sekarang]]);
+      else if (x.j !== '') baru.push({ id_sesi: sesi.id_sesi, id_soal: x.id, jawaban: x.j, diperbarui_pada: sekarang });
+    });
+    tambahBanyak_('JAWABAN', baru);
+  });
 }
 
 /* ---------- Penilaian ---------- */
@@ -144,31 +160,36 @@ function hitungNilai_(sesi) {
   return { benar: benar, salah: salah, kosong: kosong, nilai: ids.length ? Math.round(total / ids.length * 1000) / 10 : 0, detail: detail };
 }
 
-// Pemanggil memegang lock. Aman dipanggil berulang (hanya sesi 'berjalan' yang diproses).
+// Aman dipanggil berulang: hanya sesi 'berjalan' yang diproses. Nilai dihitung di luar kunci;
+// kunci hanya untuk memastikan sesi belum ditutup proses lain lalu menulis NILAI + status.
 function selesaikan_(sesi) {
   if (String(sesi.status) !== 'berjalan') return;
   const h = hitungNilai_(sesi);
   const mulai = epoch_(sesi.waktu_mulai), akhir = Math.min(sekarangMs_(), epoch_(sesi.waktu_batas));
-  tambahBanyak_('NILAI', [{ id_sesi: sesi.id_sesi, id_murid: sesi.id_murid, id_paket: sesi.id_paket, benar: h.benar, salah: h.salah,
-    kosong: h.kosong, nilai: h.nilai, durasi_detik: Math.max(0, Math.round((akhir - mulai) / 1000)), dinilai_pada: waktuSekarang_() }]);
-  ubah_('SESI', sesi._baris, { status: 'selesai', waktu_selesai: teksDetik_(akhir) });
+  const kolStatus = SKEMA.SESI.indexOf('status') + 1;
+  kunciSingkat_(function () {
+    if (String(sheet_('SESI').getRange(sesi._baris, kolStatus).getValue()) === 'berjalan') {
+      tambahBanyak_('NILAI', [{ id_sesi: sesi.id_sesi, id_murid: sesi.id_murid, id_paket: sesi.id_paket, benar: h.benar, salah: h.salah,
+        kosong: h.kosong, nilai: h.nilai, durasi_detik: Math.max(0, Math.round((akhir - mulai) / 1000)), dinilai_pada: waktuSekarang_() }]);
+      ubah_('SESI', sesi._baris, { status: 'selesai', waktu_selesai: teksDetik_(akhir) });
+    }
+  });
   sesi.status = 'selesai';
 }
-// Pemanggil memegang lock. Menutup sesi yang waktunya habis; hasilkan jumlah yang diproses.
+// Menutup sesi yang waktunya habis; hasilkan jumlah yang diproses.
 function selesaikanKadaluarsa_(filter, maks) {
-  const sekarang = sekarangMs_(); let n = 0;
-  bacaSemua_('SESI').forEach(function (s) {
-    if (n >= maks || String(s.status) !== 'berjalan' || !(sekarang > epoch_(s.waktu_batas))) return;
-    if (filter && !filter(s)) return;
-    selesaikan_(s); n++;
-  });
-  return n;
+  const sekarang = sekarangMs_(), daftar = bacaSemua_('SESI').filter(function (s) {
+    return String(s.status) === 'berjalan' && sekarang > epoch_(s.waktu_batas) && (!filter || filter(s));
+  }).slice(0, maks);
+  daftar.forEach(selesaikan_);
+  return daftar.length;
 }
-function dalamLock_(fn) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try { return fn(); } finally { lock.releaseLock(); }
+// Sapuan global (admin) paling sering sekali per 20 detik.
+function sapuKadaluarsa_(maks) {
+  try { const c = CacheService.getScriptCache(); if (c.get('sapu')) return; c.put('sapu', '1', 20); } catch (e) {}
+  selesaikanKadaluarsa_(null, maks || 30);
 }
+function milikMurid_(s) { return function (x) { return String(x.id_murid) === String(s.id); }; }
 
 /* ---------- Muatan untuk murid ---------- */
 function sisaDetik_(sesi) { return Math.max(0, Math.floor((epoch_(sesi.waktu_batas) - sekarangMs_()) / 1000)); }
@@ -228,68 +249,68 @@ function sesiMilik_(s, idSesi) {
 /* ---------- API murid ---------- */
 function apiMulaiSesi(token, idPaket) {
   const s = wajibPeran_(token, 'murid');
-  return dalamLock_(function () {
-    const paket = cari_('PAKET', 'id_paket', idPaket);
-    if (!paket || String(paket.status) !== 'aktif') throw new Error('Paket tidak tersedia.');
-    selesaikanKadaluarsa_(function (x) { return String(x.id_murid) === String(s.id); }, 20);
-    const milik = bacaSemua_('SESI').filter(function (x) {
+  const paket = cari_('PAKET', 'id_paket', idPaket);
+  if (!paket || String(paket.status) !== 'aktif') throw new Error('Paket tidak tersedia.');
+  selesaikanKadaluarsa_(milikMurid_(s), 20);
+  const punya = function () {
+    return bacaSemua_('SESI').filter(function (x) {
       return String(x.id_murid) === String(s.id) && String(x.id_paket) === String(idPaket) && String(x.status) !== 'batal';
     });
-    const jalan = milik.filter(function (x) { return String(x.status) === 'berjalan'; })[0];
-    if (jalan) return payloadSesi_(jalan, paket);        // lanjutkan, bukan percobaan baru
+  };
+  const jalan0 = punya().filter(function (x) { return String(x.status) === 'berjalan'; })[0];
+  if (jalan0) return payloadSesi_(jalan0, paket);            // lanjutkan, bukan percobaan baru
 
-    const fase = fasePaket_(paket, sekarangMenit_());
-    if (fase === 'belum') throw new Error('Paket ini belum dibuka.');
-    if (fase === 'tutup') throw new Error('Waktu pengerjaan paket ini sudah berakhir.');
-    const ids = idSoalPaket_(idPaket);
-    if (!ids.length) throw new Error('Paket belum punya soal.');
+  const fase = fasePaket_(paket, sekarangMenit_());
+  if (fase === 'belum') throw new Error('Paket ini belum dibuka.');
+  if (fase === 'tutup') throw new Error('Waktu pengerjaan paket ini sudah berakhir.');
+  const ids = idSoalPaket_(idPaket);
+  if (!ids.length) throw new Error('Paket belum punya soal.');
 
+  let sesi = null;
+  kunciSingkat_(function () {   // bagian kritis singkat: cegah sesi ganda saat tombol ditekan dua kali
+    segar_('SESI');
+    const milik = punya(), jalan = milik.filter(function (x) { return String(x.status) === 'berjalan'; })[0];
+    if (jalan) { sesi = jalan; return; }
     const id = idBaru_('SES'), sekarang = sekarangMs_();
     let akhir = sekarang + Number(paket.durasi_menit) * 60000;
     const tutup = epoch_(teksWaktu_(paket.tanggal_selesai));
     if (!isNaN(tutup)) akhir = Math.min(akhir, tutup + 59000);
     const urutan = benar_(paket.acak_soal) ? acakDengan_(ids, id) : ids;
-    const baris = { id_sesi: id, id_murid: s.id, id_paket: idPaket, percobaan_ke: milik.length + 1,
+    sesi = { id_sesi: id, id_murid: s.id, id_paket: idPaket, percobaan_ke: milik.length + 1,
       waktu_mulai: teksDetik_(sekarang), waktu_batas: teksDetik_(akhir), waktu_selesai: '', status: 'berjalan', urutan_soal: JSON.stringify(urutan) };
-    tambahBanyak_('SESI', [baris]);
-    return payloadSesi_(cari_('SESI', 'id_sesi', id), paket);
+    tambahBanyak_('SESI', [sesi]);
   });
+  return payloadSesi_(sesi, paket);
 }
 
 function apiAmbilSesi(token, idSesi) {
   const s = wajibPeran_(token, 'murid');
-  return dalamLock_(function () {
-    const sesi = sesiMilik_(s, idSesi), paket = cari_('PAKET', 'id_paket', sesi.id_paket);
-    if (String(sesi.status) === 'berjalan' && sekarangMs_() > epoch_(sesi.waktu_batas)) selesaikan_(sesi);
-    if (String(sesi.status) === 'batal') throw new Error('Pengerjaan ini sudah direset oleh guru.');
-    if (String(sesi.status) === 'selesai') return { ok: true, selesai: true, hasil: hasilPayload_(sesi, paket) };
-    return payloadSesi_(sesi, paket);
-  });
+  const sesi = sesiMilik_(s, idSesi), paket = cari_('PAKET', 'id_paket', sesi.id_paket);
+  if (String(sesi.status) === 'berjalan' && sekarangMs_() > epoch_(sesi.waktu_batas)) selesaikan_(sesi);
+  if (String(sesi.status) === 'batal') throw new Error('Pengerjaan ini sudah direset oleh guru.');
+  if (String(sesi.status) === 'selesai') return { ok: true, selesai: true, hasil: hasilPayload_(sesi, paket) };
+  return payloadSesi_(sesi, paket);
 }
 
 function apiSimpanJawaban(token, idSesi, daftar) {
   const s = wajibPeran_(token, 'murid');
-  return dalamLock_(function () {
-    const sesi = sesiMilik_(s, idSesi);
-    if (String(sesi.status) === 'batal') return { ok: false, pesan: 'Pengerjaan ini sudah direset oleh guru.', ditutup: true };
-    if (String(sesi.status) !== 'berjalan') return { ok: true, ditutup: true };
-    if (sekarangMs_() > epoch_(sesi.waktu_batas) + TOLERANSI_MS) { selesaikan_(sesi); return { ok: true, ditutup: true }; }
-    simpanBatch_(sesi, daftar);
-    return { ok: true, sisaDetik: sisaDetik_(sesi) };
-  });
+  const sesi = sesiMilik_(s, idSesi);
+  if (String(sesi.status) === 'batal') return { ok: false, pesan: 'Pengerjaan ini sudah direset oleh guru.', ditutup: true };
+  if (String(sesi.status) !== 'berjalan') return { ok: true, ditutup: true };
+  if (sekarangMs_() > epoch_(sesi.waktu_batas) + TOLERANSI_MS) { selesaikan_(sesi); return { ok: true, ditutup: true }; }
+  simpanBatch_(sesi, daftar);
+  return { ok: true, sisaDetik: sisaDetik_(sesi) };
 }
 
 function apiSelesaiSesi(token, idSesi, daftar) {
   const s = wajibPeran_(token, 'murid');
-  return dalamLock_(function () {
-    const sesi = sesiMilik_(s, idSesi), paket = cari_('PAKET', 'id_paket', sesi.id_paket);
-    if (String(sesi.status) === 'batal') throw new Error('Pengerjaan ini sudah direset oleh guru.');
-    if (String(sesi.status) === 'berjalan') {
-      if (daftar && daftar.length && sekarangMs_() <= epoch_(sesi.waktu_batas) + TOLERANSI_MS) simpanBatch_(sesi, daftar);
-      selesaikan_(sesi);
-    }
-    return hasilPayload_(sesi, paket);
-  });
+  const sesi = sesiMilik_(s, idSesi), paket = cari_('PAKET', 'id_paket', sesi.id_paket);
+  if (String(sesi.status) === 'batal') throw new Error('Pengerjaan ini sudah direset oleh guru.');
+  if (String(sesi.status) === 'berjalan') {
+    if (daftar && daftar.length && sekarangMs_() <= epoch_(sesi.waktu_batas) + TOLERANSI_MS) simpanBatch_(sesi, daftar);
+    selesaikan_(sesi);
+  }
+  return hasilPayload_(sesi, paket);
 }
 
 function apiHasilSesi(token, idSesi) {
@@ -301,7 +322,7 @@ function apiHasilSesi(token, idSesi) {
 
 function apiRiwayatMurid(token) {
   const s = wajibPeran_(token, 'murid');
-  dalamLock_(function () { selesaikanKadaluarsa_(function (x) { return String(x.id_murid) === String(s.id); }, 20); });
+  selesaikanKadaluarsa_(milikMurid_(s), 20);
   const paket = {}, nilai = {};
   bacaSemua_('PAKET').forEach(function (p) { paket[p.id_paket] = p; });
   bacaSemua_('NILAI').forEach(function (n) { nilai[n.id_sesi] = n; });
@@ -317,7 +338,7 @@ function apiRiwayatMurid(token) {
 
 function apiSesiBerjalan(token) {
   const s = wajibPeran_(token, 'murid');
-  dalamLock_(function () { selesaikanKadaluarsa_(function (x) { return String(x.id_murid) === String(s.id); }, 20); });
+  selesaikanKadaluarsa_(milikMurid_(s), 20);
   const paket = {};
   bacaSemua_('PAKET').forEach(function (p) { paket[p.id_paket] = p; });
   return { ok: true, berjalan: bacaSemua_('SESI').filter(function (x) { return String(x.id_murid) === String(s.id) && String(x.status) === 'berjalan'; })
@@ -328,7 +349,7 @@ function apiSesiBerjalan(token) {
 function apiDaftarHasil(token, d) {
   wajibPeran_(token, 'admin');
   d = d || {};
-  dalamLock_(function () { selesaikanKadaluarsa_(null, 30); });   // tutup sesi yang waktunya habis
+  sapuKadaluarsa_(30);   // tutup sesi yang waktunya habis
   const murid = {}, paket = {}, nilai = {};
   bacaSemua_('MURID').forEach(function (m) { murid[m.id_murid] = m; });
   bacaSemua_('PAKET').forEach(function (p) { paket[p.id_paket] = p; });
@@ -352,14 +373,14 @@ function apiDaftarHasil(token, d) {
    Baris SESI dipertahankan dengan status 'batal' sebagai jejak. */
 function apiResetSesi(token, idSesi) {
   wajibPeran_(token, 'admin');
-  return dalamLock_(function () {
-    const sesi = cari_('SESI', 'id_sesi', idSesi);
-    if (!sesi) throw new Error('Data pengerjaan tidak ditemukan.');
-    if (String(sesi.status) === 'batal') throw new Error('Pengerjaan ini sudah direset.');
-    hapusBaris_('JAWABAN', bacaSemua_('JAWABAN').filter(function (r) { return String(r.id_sesi) === String(idSesi); }).map(function (r) { return r._baris; }));
-    hapusBaris_('NILAI', bacaSemua_('NILAI').filter(function (r) { return String(r.id_sesi) === String(idSesi); }).map(function (r) { return r._baris; }));
-    ubah_('SESI', sesi._baris, { status: 'batal', waktu_selesai: waktuSekarang_() });
-    const m = cari_('MURID', 'id_murid', sesi.id_murid);
-    return { ok: true, murid: m ? m.nama : '' };
-  });
+  const sesi = cari_('SESI', 'id_sesi', idSesi);
+  if (!sesi) throw new Error('Data pengerjaan tidak ditemukan.');
+  if (String(sesi.status) === 'batal') throw new Error('Pengerjaan ini sudah direset.');
+  ubah_('SESI', sesi._baris, { status: 'batal', waktu_selesai: waktuSekarang_() });   // tutup dulu agar murid tidak menyimpan lagi
+  const barisJ = barisJawaban_(idSesi);
+  hapusBaris_('JAWABAN', Object.keys(barisJ).map(function (k) { return barisJ[k]; }));
+  segar_('NILAI');
+  hapusBaris_('NILAI', bacaSemua_('NILAI').filter(function (r) { return String(r.id_sesi) === String(idSesi); }).map(function (r) { return r._baris; }));
+  const m = cari_('MURID', 'id_murid', sesi.id_murid);
+  return { ok: true, murid: m ? m.nama : '' };
 }

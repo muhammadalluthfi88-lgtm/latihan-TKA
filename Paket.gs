@@ -158,9 +158,7 @@ function apiDetailPaket(token, id) {
 
 function apiSimpanPaket(token, d) {
   wajibPeran_(token, 'admin');
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
+  {
     const p = bacaPaketInput_(d);
     const semuaSoal = cekSoalPaket_(p.ids, p.idMapel);
     const lama = d.id ? cari_('PAKET', 'id_paket', d.id) : null;
@@ -197,16 +195,14 @@ function apiSimpanPaket(token, d) {
     }
     tambahBanyak_('PAKET_SOAL', p.ids.map(function (sid, i) { return { id_paket: id, id_soal: sid, urutan: i + 1 }; }));
     return { ok: true, id: id };
-  } finally { lock.releaseLock(); }
+  }
 }
 
 /* Ubah status: aktif = rilis ke murid, draf = tarik kembali, arsip = simpan tanpa tampil. */
 function apiRilisPaket(token, id, status) {
   wajibPeran_(token, 'admin');
   if (STATUS_PAKET.indexOf(status) < 0) throw new Error('Status tidak valid.');
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
+  {
     const row = cari_('PAKET', 'id_paket', id);
     if (!row) throw new Error('Paket tidak ditemukan.');
     if (status === 'aktif') {
@@ -230,30 +226,26 @@ function apiRilisPaket(token, id, status) {
     }
     ubah_('PAKET', row._baris, { status: status });
     return { ok: true, status: status, token: tokenBaru };
-  } finally { lock.releaseLock(); }
+  }
 }
 
 function apiHapusPaket(token, id) {
   wajibPeran_(token, 'admin');
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
+  {
     const row = cari_('PAKET', 'id_paket', id);
     if (!row) throw new Error('Paket tidak ditemukan.');
     if (sesiPaket_(id).length) throw new Error('Paket sudah dikerjakan murid. Arsipkan saja, jangan dihapus.');
     hapusBaris_('PAKET_SOAL', bacaSemua_('PAKET_SOAL').filter(function (r) { return String(r.id_paket) === String(id); }).map(function (r) { return r._baris; }));
     hapusBaris_('PAKET', [row._baris]);
     return { ok: true };
-  } finally { lock.releaseLock(); }
+  }
 }
 
 /* ---------- API murid ---------- */
 // Hanya metadata paket yang dirilis. Kunci jawaban dan pembahasan tidak pernah dikirim di sini.
 function apiPaketMurid(token) {
   const s = wajibPeran_(token, 'murid');
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try { selesaikanKadaluarsa_(function (x) { return String(x.id_murid) === String(s.id); }, 20); } finally { lock.releaseLock(); }
+  selesaikanKadaluarsa_(function (x) { return String(x.id_murid) === String(s.id); }, 20);
   const sekarang = sekarangMenit_();
   const mapel = {}, jumlah = {}, percobaan = {}, nilaiAkhir = {}, berjalan = {};
   bacaSemua_('MAPEL').forEach(function (m) { mapel[m.id_mapel] = m.nama_mapel; });
@@ -316,7 +308,7 @@ function tokenUjian_() {
 /* Paket yang sedang diaktifkan guru + keadaan murid ini (sedang mengerjakan / hasil terakhir / boleh mengulang). */
 function apiPaketAktif(token) {
   const s = wajibPeran_(token, 'murid');
-  return dalamLock_(function () {
+  return (function () {
     selesaikanKadaluarsa_(function (x) { return String(x.id_murid) === String(s.id); }, 20);
     const jumlah = {}, mapel = {};
     bacaSemua_('PAKET_SOAL').forEach(function (r) { jumlah[r.id_paket] = (jumlah[r.id_paket] || 0) + 1; });
@@ -350,5 +342,5 @@ function apiPaketAktif(token) {
       berjalan: jalan ? jalan.id_sesi : '', terakhir: akhir, ringkas: ringkas, percobaan: milik.length,
       bisaMulai: alasan === '', alasan: alasan
     };
-  });
+  })();
 }

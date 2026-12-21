@@ -50,7 +50,17 @@ function gambarSoal(){
 }
 
 /* ---------- Template & impor Excel ---------- */
-function unduhTemplate(){
+function muatXLSX(){
+  if (window.XLSX) return Promise.resolve();
+  return new Promise(function(ok, gagal){
+    var e = document.createElement('script');
+    e.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    e.onload = ok; e.onerror = function(){ gagal(new Error('Gagal memuat pustaka Excel. Periksa koneksi internet.')); };
+    document.head.appendChild(e);
+  });
+}
+async function unduhTemplate(){
+  try { await muatXLSX(); } catch (e) { return alert(e.message); }
   var wb = XLSX.utils.book_new();
   var add = function(n, rows){ XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), n); };
   add('SOAL', [['kode','mapel','materi','tipe','pertanyaan','gambar_url','kunci','pembahasan'],
@@ -94,6 +104,7 @@ function bacaExcel(inp){
   rd.onload = async function(e){
     var out = $('hasilImpor');
     try {
+      await muatXLSX();
       var wb = XLSX.read(e.target.result, { type: 'array' });
       var ambil = function(n){
         var nm = wb.SheetNames.filter(function(x){ return x.trim().toUpperCase() === n; })[0];

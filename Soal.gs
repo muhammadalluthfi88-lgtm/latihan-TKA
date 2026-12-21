@@ -17,18 +17,36 @@ function gambarAman_(url) {  // link Google Drive -> link tampilan langsung
 }
 function kunciKeDaftar_(k) { return unik_(String(k || '').toUpperCase().split(/[\s,;]+/).filter(String)); }
 function unik_(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
+/* Tambah banyak baris sekaligus. Kunci hanya dipegang selama menulis (milidetik). */
 function tambahBanyak_(nama, daftar) {
   if (!daftar.length) return;
-  const sh = sheet_(nama), kol = SKEMA[nama];
-  const awal = sh.getLastRow() + 1, akhir = awal + daftar.length - 1;
-  if (sh.getMaxRows() < akhir) sh.insertRowsAfter(sh.getMaxRows(), akhir - sh.getMaxRows());
-  const rng = sh.getRange(awal, 1, daftar.length, kol.length);
-  rng.setNumberFormat('@');
-  rng.setValues(daftar.map(function (o) { return kol.map(function (k) { return o[k] === undefined ? '' : o[k]; }); }));
+  kunciSingkat_(function () {
+    const sh = sheet_(nama), kol = SKEMA[nama];
+    const awal = sh.getLastRow() + 1, akhir = awal + daftar.length - 1, maks = sh.getMaxRows();
+    if (maks < akhir) {   // tambah blok besar sekaligus agar jarang menyisipkan baris
+      sh.insertRowsAfter(maks, Math.max(akhir - maks, 200));
+      sh.getRange(maks + 1, 1, sh.getMaxRows() - maks, kol.length).setNumberFormat('@');
+    }
+    sh.getRange(awal, 1, daftar.length, kol.length).setValues(daftar.map(function (o) {
+      return kol.map(function (k) { return o[k] === undefined ? '' : o[k]; });
+    }));
+  });
+  segar_(nama);
 }
+/* Hapus baris: baris berurutan dihapus dalam satu panggilan. */
 function hapusBaris_(nama, daftarBaris) {
-  const sh = sheet_(nama);
-  daftarBaris.sort(function (a, b) { return b - a; }).forEach(function (b) { sh.deleteRow(b); });
+  if (!daftarBaris.length) return;
+  kunciSingkat_(function () {
+    const sh = sheet_(nama), a = daftarBaris.slice().sort(function (x, y) { return y - x; });
+    let i = 0;
+    while (i < a.length) {
+      let j = i;
+      while (j + 1 < a.length && a[j + 1] === a[j] - 1) j++;
+      sh.deleteRows(a[j], j - i + 1);
+      i = j + 1;
+    }
+  });
+  segar_(nama);
 }
 
 /* Kunci pernyataan soal KATEGORI.
@@ -146,9 +164,7 @@ function apiValidasiImpor(token, p) {
 
 function apiImporSoal(token, p, metaPaket) {
   wajibPeran_(token, 'admin');
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
+  {
     const v = validasiImpor_(p || {});
     if (v.galat.length) throw new Error('Masih ada kesalahan data. Periksa ulang file Excel.');
     const daftarT = Object.keys(v.peta).map(function (k) { return v.peta[k]; });
@@ -169,7 +185,7 @@ function apiImporSoal(token, p, metaPaket) {
     tambahBanyak_('SOAL', rs); tambahBanyak_('OPSI', ro); tambahBanyak_('PERNYATAAN', rp);
     const idPaket = paket ? buatPaketDraf_(paket, rs.map(function (x) { return x.id_soal; })) : '';
     return { ok: true, jumlah: rs.length, idPaket: idPaket, namaPaket: paket ? paket.nama : '' };
-  } finally { lock.releaseLock(); }
+  }
 }
 
 /* ---------- Daftar, detail, edit, hapus ---------- */

@@ -1,7 +1,10 @@
 /** Auth.gs — hash+salt password, token sesi, login */
 
+const HEX_ = (function () { const t = []; for (let i = 0; i < 256; i++) t.push((i < 16 ? '0' : '') + i.toString(16)); return t; })();
 function bytesToHex_(bytes) {
-  return bytes.map(function (b) { return ('0' + (b < 0 ? b + 256 : b).toString(16)).slice(-2); }).join('');
+  let s = '';
+  for (let i = 0; i < bytes.length; i++) s += HEX_[bytes[i] & 255];
+  return s;
 }
 function sha256_(teks) {
   return bytesToHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, teks, Utilities.Charset.UTF_8));

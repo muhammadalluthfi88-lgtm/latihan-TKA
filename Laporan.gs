@@ -11,7 +11,7 @@ function statNilai_(v) {
 function apiLaporan(token, d) {
   wajibPeran_(token, 'admin');
   d = d || {};
-  dalamLock_(function () { selesaikanKadaluarsa_(null, 30); });
+  sapuKadaluarsa_(30);
   const murid = {}, paket = {}, nilai = {}, mapel = {};
   bacaSemua_('MURID').forEach(function (m) { murid[m.id_murid] = m; });
   bacaSemua_('PAKET').forEach(function (p) { paket[p.id_paket] = p; });
