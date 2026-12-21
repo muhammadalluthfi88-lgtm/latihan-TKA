@@ -4,8 +4,6 @@ const APP = {
   SEKOLAH: 'UPT SD Negeri 164 Gresik',
   ZONA: 'Asia/Jakarta',
   TOKEN_TTL_DETIK: 21600,   // 6 jam (batas maksimum CacheService)
-  MAKS_GAGAL: 5,            // percobaan login gagal berturut-turut
-  KUNCI_DETIK: 600,         // kunci login 10 menit
   HASH_ROUNDS: 1000,
   BACKUP_FOLDER: 'Backup TKA SD Kelas 6',
   BACKUP_SIMPAN: 14         // jumlah salinan backup yang disimpan

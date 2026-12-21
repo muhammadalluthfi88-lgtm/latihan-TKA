@@ -65,20 +65,13 @@ function apiLogin(username, password, peran) {
     password = String(password || '');
     if (!username || !password) return { ok: false, pesan: 'Username dan password wajib diisi.' };
 
-    const cache = CacheService.getScriptCache();
-    const kGagal = 'gagal_' + peran + '_' + username.toLowerCase();
-    const gagal = Number(cache.get(kGagal) || 0);
-    if (gagal >= APP.MAKS_GAGAL) return { ok: false, pesan: 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.' };
-
     const sheetNama = peran === 'admin' ? 'ADMIN' : 'MURID';
     const u = cari_(sheetNama, 'username', username);
     const cocok = u && String(u.status) === 'aktif' &&
       samaAman_(hashPassword_(password, String(u.salt)), String(u.password_hash));
     if (!cocok) {
-      cache.put(kGagal, String(gagal + 1), APP.KUNCI_DETIK);
       return { ok: false, pesan: 'Username atau password salah, atau akun tidak aktif.' };
     }
-    cache.remove(kGagal);
     ubah_(sheetNama, u._baris, { login_terakhir: waktuSekarang_() });
 
     const id = peran === 'admin' ? u.id_admin : u.id_murid;
