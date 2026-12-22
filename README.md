@@ -64,8 +64,8 @@ Semua file berada di root (tanpa folder):
 
 
 ## Versi aplikasi
-- Versi tampilan saat ini: **v33** (ditampilkan di bagian bawah aplikasi).
-- Service worker menggunakan cache `tka-v33` agar perangkat mengambil cangkang aplikasi versi terbaru.
+- Versi tampilan saat ini: **v34** (ditampilkan di bagian bawah aplikasi).
+- Service worker menggunakan cache `tka-v34` agar perangkat mengambil cangkang aplikasi versi terbaru.
 
 
 ## Perbaikan kecepatan (v27)
@@ -97,3 +97,6 @@ Semua file berada di root (tanpa folder):
 - `aman.js` aktif di layar ujian dan pembahasan murid: watermark nama/kelas/username/waktu, layar ditutup saat pindah aplikasi, salin/klik kanan/cetak diblokir.
 - Batasan: screenshot lewat tombol ponsel atau foto dari perangkat lain tidak bisa diblokir oleh aplikasi web.
 - Backend tidak berubah. Cukup unggah file tampilan, termasuk `aman.js`.
+
+## Bagikan hasil (v34)
+- Tombol **Bagikan Hasil** di halaman hasil hanya mengirim nama, tes, percobaan, nilai, dan jumlah benar/salah/kosong. Soal dan pembahasan tidak ikut.

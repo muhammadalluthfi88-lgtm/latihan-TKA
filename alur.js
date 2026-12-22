@@ -106,6 +106,20 @@ async function alurUlang(){
 }
 
 /* ---------- Hasil ---------- */
+var TOMBOL_BAGI = '<button class="go putih" onclick="bagikanHasil()">Bagikan Hasil</button>';
+// Teks disusun dari angka ringkasan saja (bukan dari isi halaman), jadi soal dan pembahasan tidak ikut terbagikan.
+function siapkanBagi(paket, h){
+  ALUR.bagi = ['*Hasil Tes Kemampuan Akademik*', 'Nama: ' + ((ALUR.user && ALUR.user.nama) || '-'), 'Tes: ' + paket,
+    'Percobaan ke-' + h.percobaanKe, 'Nilai: ' + h.nilai, 'Benar ' + h.benar + ' · Salah ' + h.salah + ' · Kosong ' + h.kosong].join('\n');
+}
+async function bagikanHasil(){
+  var teks = ALUR.bagi; if (!teks) return;
+  if (navigator.share) {
+    try { return await navigator.share({ text: teks }); }
+    catch (e) { if (e && e.name === 'AbortError') return; }   // dibatalkan pengguna
+  }
+  window.open('https://wa.me/?text=' + encodeURIComponent(teks), '_blank', 'noopener');
+}
 function warnaNilai(n){ return n >= 75 ? '#15803d' : (n >= 50 ? '#b45309' : '#b91c1c'); }
 function kotakStat(a, b){ return '<div class="stat"><b>' + a + '</b><span>' + b + '</span></div>'; }
 function htmlRingkas(r){
@@ -115,12 +129,13 @@ function htmlRingkas(r){
 }
 function halHasilRingkas(){
   var d = ALUR.data, t = d.terakhir;
+  siapkanBagi(d.paket.nama, t);
   halAlur('<div class="tkaKartu tengah"><h2>Hasil Tes</h2><p class="sub" style="margin-bottom:2px"><b>' + esc(d.paket.nama) + '</b></p><p class="sub">Pengerjaan terakhir · percobaan ke-' + t.percobaanKe + '</p>'
     + '<div class="nilaiBesar" style="color:' + warnaNilai(t.nilai) + '">' + esc(t.nilai) + '</div><p class="sub">Nilai</p>'
     + '<div class="stats" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px">' + kotakStat(t.benar, 'Benar') + kotakStat(t.salah, 'Salah') + kotakStat(t.kosong, 'Kosong') + '</div>'
     + '<div id="tertahan"></div>' + htmlRingkas(d.ringkas)
     + (d.bisaMulai ? '<button class="go" onclick="alurUlang()">Kerjakan Ulang</button>' : '<p class="sub" style="color:#b45309">' + esc(d.alasan) + '</p>')
-    + '<button class="go putih" onclick="lihatHasil(\'' + esc(t.idSesi) + '\')">Lihat Pembahasan</button></div>', tombolKeluar());
+    + '<button class="go putih" onclick="lihatHasil(\'' + esc(t.idSesi) + '\')">Lihat Pembahasan</button>' + TOMBOL_BAGI + '</div>', tombolKeluar());
   periksaCadangan(t.idSesi);
 }
 /* Aplikasi sempat ditutup sebelum jawaban terkirim: tanyakan ke server apa saja yang belum masuk. */
@@ -136,12 +151,13 @@ async function periksaCadangan(idSesi){
 function tampilHasil(h){
   if (UJ.timer) clearInterval(UJ.timer);
   clearTimeout(UJ.tunda); window.onbeforeunload = null; UJ.s = null; bersihOverlay();
+  siapkanBagi(h.nama, h);
   halAlur('<div class="tkaKartu tengah"><h2>' + esc(h.nama) + '</h2><p class="sub">Percobaan ke-' + h.percobaanKe + ' · waktu ' + mmss(h.durasi) + '</p>'
     + '<div class="nilaiBesar" style="color:' + warnaNilai(h.nilai) + '">' + esc(h.nilai) + '</div><p class="sub">Nilai</p>'
     + '<div class="stats" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px">' + kotakStat(h.benar, 'Benar') + kotakStat(h.salah, 'Salah') + kotakStat(h.kosong, 'Kosong') + '</div>'
     + htmlTertahan(h.tidakMasuk) + '<div id="ringkasNilai"></div>'
     + (h.reviewDitunda ? '<p class="sub">Pembahasan dibuka setelah jadwal ditutup.</p>' : '')
-    + '<button class="go" onclick="alurUlang()">Kerjakan Ulang</button>'
+    + '<button class="go" onclick="alurUlang()">Kerjakan Ulang</button>' + TOMBOL_BAGI
     + '<button class="go putih" onclick="alurMurid()">Selesai</button></div>'
     + (h.review ? '<h2 style="margin-top:20px">Pembahasan</h2>' + htmlReview(h.review) : ''), tombolKeluar(), true);
   api('paketAktif').then(function(r){
