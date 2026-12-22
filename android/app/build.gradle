@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' version '8.5.2' }
+
+android {
+    namespace 'id.sdn164.tka'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'id.sdn164.tka'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+        // Alamat GitHub Pages, diisi otomatis oleh GitHub Actions.
+        buildConfigField 'String', 'ALAMAT', '"' + (project.findProperty('alamat') ?: 'https://GANTI.github.io/latihan-TKA/') + '"'
+    }
+    buildFeatures { buildConfig true }
+}
