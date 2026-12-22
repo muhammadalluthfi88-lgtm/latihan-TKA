@@ -64,8 +64,8 @@ Semua file berada di root (tanpa folder):
 
 
 ## Versi aplikasi
-- Versi tampilan saat ini: **v29** (ditampilkan di bagian bawah aplikasi).
-- Service worker menggunakan cache `tka-v29` agar perangkat mengambil cangkang aplikasi versi terbaru.
+- Versi tampilan saat ini: **v31** (ditampilkan di bagian bawah aplikasi).
+- Service worker menggunakan cache `tka-v31` agar perangkat mengambil cangkang aplikasi versi terbaru.
 
 
 ## Perbaikan kecepatan (v27)
@@ -86,3 +86,8 @@ Semua file berada di root (tanpa folder):
 - Tab Murid: **Impor peserta** (template Excel: nama, kelas, username, password). Nama + kelas yang sudah terdaftar dilewati.
 - Cetak kartu: cari nama, buat password untuk peserta yang belum tercatat, halaman kosong saat cetak sudah diperbaiki.
 - Urutan pasang: deploy backend (jalankan `sql/kartu_login.sql` bila tabel belum ada), baru unggah tampilan.
+
+## Pengiriman jawaban lebih aman (v31)
+- Kiriman yang tidak dibalas dalam 15 detik dibatalkan dan diulang; muncul peringatan merah bila jawaban tertahan.
+- Cadangan di perangkat baru dihapus setelah server memastikan semua jawaban diterima.
+- Deploy backend dulu, baru unggah tampilan.

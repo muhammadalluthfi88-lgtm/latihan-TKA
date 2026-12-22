@@ -92,6 +92,9 @@
   #toast{position:fixed;left:12px;right:12px;top:12px;z-index:60;background:#92400e;color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;display:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
   #toast.on{display:block}
   .hide{display:none}
+  #uBelum{position:fixed;left:10px;right:10px;bottom:40px;z-index:25;max-width:520px;margin:0 auto;background:#b91c1c;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  #uBelum b{display:block;font-size:17px}#uBelum button{margin-top:8px;width:100%;padding:10px;border:0;border-radius:8px;background:#fff;color:#b91c1c;font-weight:700;font-size:15px}
+  .tkaTertahan{background:#fee2e2;color:#991b1b;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
 
   /* ---- Tampilan ala TKA ---- */
   body{background:#e8eef9}
@@ -294,15 +297,16 @@
 
   // text/plain menghindari preflight CORS pada Apps Script
   var sibuk = 0;
-  async function api(aksi, data, diam){   // diam=true: tanpa animasi loading (simpan otomatis)
+  async function api(aksi, data, diam, batasMs){   // diam=true: tanpa animasi loading (simpan otomatis)
     if (!window.__TKA_PWA_ALLOWED__) return {ok:false, pesan:'Aplikasi hanya dapat digunakan melalui PWA yang sudah diinstal.'};
     if (!diam) { sibuk++; $('loading').className = 'on'; }
-    var j;
+    var j, henti = batasMs ? new AbortController() : null;
+    var jam = henti && setTimeout(function(){ henti.abort(); }, batasMs);
     try {
-      var r = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+      var r = await fetch(API_URL, { method:'POST', signal: henti ? henti.signal : undefined, headers:{'Content-Type':'text/plain;charset=utf-8'},
         body: JSON.stringify({aksi: aksi, token: token, data: data || {}}) });
       j = await r.json();
-    } finally { if (!diam) { sibuk = Math.max(0, sibuk - 1); if (!sibuk) $('loading').className = ''; } }
+    } finally { clearTimeout(jam); if (!diam) { sibuk = Math.max(0, sibuk - 1); if (!sibuk) $('loading').className = ''; } }
     if (!j.ok && /^Sesi/.test(j.pesan || '')) { simpanToken(''); lihat('vLogin'); tampilPesan(j.pesan, false); }
     return j;
   }
@@ -370,17 +374,17 @@
   if (token) api('cekSesi').then(function(r){ if (r.ok) mulai(r.user); else simpanToken(''); }).catch(function(){});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
-<script src="soal.js?v=29"></script>
-<script src="paket.js?v=29"></script>
-<script src="ujian.js?v=29"></script>
-<script src="alur.js?v=29"></script>
-<script src="pwa.js?v=29"></script>
-<script src="hasil.js?v=29"></script>
-<script src="laporan.js?v=29"></script>
-<script src="kartu.js?v=29"></script>
-<script src="dialog.js?v=29"></script>
-<script src="peserta.js?v=29"></script>
+<script src="soal.js?v=31"></script>
+<script src="paket.js?v=31"></script>
+<script src="ujian.js?v=31"></script>
+<script src="alur.js?v=31"></script>
+<script src="pwa.js?v=31"></script>
+<script src="hasil.js?v=31"></script>
+<script src="laporan.js?v=31"></script>
+<script src="kartu.js?v=31"></script>
+<script src="dialog.js?v=31"></script>
+<script src="peserta.js?v=31"></script>
 
-<div id="appVersion" aria-label="Versi aplikasi">Versi aplikasi: v29</div>
+<div id="appVersion" aria-label="Versi aplikasi">Versi aplikasi: v31</div>
 </body>
 </html>

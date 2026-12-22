@@ -118,9 +118,20 @@ function halHasilRingkas(){
   halAlur('<div class="tkaKartu tengah"><h2>Hasil Tes</h2><p class="sub" style="margin-bottom:2px"><b>' + esc(d.paket.nama) + '</b></p><p class="sub">Pengerjaan terakhir · percobaan ke-' + t.percobaanKe + '</p>'
     + '<div class="nilaiBesar" style="color:' + warnaNilai(t.nilai) + '">' + esc(t.nilai) + '</div><p class="sub">Nilai</p>'
     + '<div class="stats" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px">' + kotakStat(t.benar, 'Benar') + kotakStat(t.salah, 'Salah') + kotakStat(t.kosong, 'Kosong') + '</div>'
-    + htmlRingkas(d.ringkas)
+    + '<div id="tertahan"></div>' + htmlRingkas(d.ringkas)
     + (d.bisaMulai ? '<button class="go" onclick="alurUlang()">Kerjakan Ulang</button>' : '<p class="sub" style="color:#b45309">' + esc(d.alasan) + '</p>')
     + '<button class="go putih" onclick="lihatHasil(\'' + esc(t.idSesi) + '\')">Lihat Pembahasan</button></div>', tombolKeluar());
+  periksaCadangan(t.idSesi);
+}
+/* Aplikasi sempat ditutup sebelum jawaban terkirim: tanyakan ke server apa saja yang belum masuk. */
+async function periksaCadangan(idSesi){
+  var c = muatJson('tka_cad_' + idSesi), daftar = Object.keys(c).map(function(id){ return { id: id, j: c[id] }; });
+  if (!daftar.length) return;
+  try {
+    var r = await api('selesaiSesi', { idSesi: idSesi, jawaban: daftar }, true, 30000);
+    if (!r.ok) return;
+    var n = catatTertahan(idSesi, r.tidakMasuk), e = $('tertahan'); if (e) e.innerHTML = htmlTertahan(n);
+  } catch (e) {}
 }
 function tampilHasil(h){
   if (UJ.timer) clearInterval(UJ.timer);
@@ -128,7 +139,7 @@ function tampilHasil(h){
   halAlur('<div class="tkaKartu tengah"><h2>' + esc(h.nama) + '</h2><p class="sub">Percobaan ke-' + h.percobaanKe + ' · waktu ' + mmss(h.durasi) + '</p>'
     + '<div class="nilaiBesar" style="color:' + warnaNilai(h.nilai) + '">' + esc(h.nilai) + '</div><p class="sub">Nilai</p>'
     + '<div class="stats" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px">' + kotakStat(h.benar, 'Benar') + kotakStat(h.salah, 'Salah') + kotakStat(h.kosong, 'Kosong') + '</div>'
-    + '<div id="ringkasNilai"></div>'
+    + htmlTertahan(h.tidakMasuk) + '<div id="ringkasNilai"></div>'
     + (h.reviewDitunda ? '<p class="sub">Pembahasan dibuka setelah jadwal ditutup.</p>' : '')
     + '<button class="go" onclick="alurUlang()">Kerjakan Ulang</button>'
     + '<button class="go putih" onclick="alurMurid()">Selesai</button></div>'

@@ -117,28 +117,51 @@ function setStatus(t){ var e = $('uSimpan'); if (e) e.textContent = t; }
 function jadwalSimpan(){ setStatus('Menyimpan...'); clearTimeout(UJ.tunda); UJ.tunda = setTimeout(kirimJawaban, 700); }
 async function kirimJawaban(){
   clearTimeout(UJ.tunda);
-  if (!UJ.s || UJ.kirim || UJ.selesai) return;
-  var ids = Object.keys(UJ.kotor); if (!ids.length) return setStatus('Tersimpan ✓');
+  var sesi = UJ.s;
+  if (!sesi || UJ.kirim || UJ.selesai) return;
+  var ids = Object.keys(UJ.kotor); if (!ids.length) { cekTertahan(); return setStatus('Tersimpan ✓'); }
   UJ.kirim = true;
-  var kirim = ids.map(function(id){ return { id: id, j: UJ.jwb[id] || '' }; }), ulang = false, tutup = false;
-  try {
-    var r = await api('simpanJawaban', { idSesi: UJ.s.idSesi, jawaban: kirim }, true);
-    if (r.ok) {
-      kirim.forEach(function(x){ if ((UJ.jwb[x.id] || '') === x.j) delete UJ.kotor[x.id]; });
-      setStatus(Object.keys(UJ.kotor).length ? 'Menyimpan...' : 'Tersimpan ✓');
-      ulang = Object.keys(UJ.kotor).length > 0; tutup = !!r.ditutup;
-    } else { UJ.kirim = false; alert(r.pesan); return keluarUjian(); }
-  } catch (e) { setStatus('Gagal menyimpan, mencoba lagi...'); UJ.tunda = setTimeout(kirimJawaban, 3000); }
+  var kirim = ids.map(function(id){ return { id: id, j: UJ.jwb[id] || '' }; }), r = null;
+  try { r = await api('simpanJawaban', { idSesi: sesi.idSesi, jawaban: kirim }, true, 15000); } catch (e) {}
+  if (UJ.s !== sesi) return;               // sudah keluar atau pindah pengerjaan
   UJ.kirim = false;
-  if (tutup && !UJ.selesai) return waktuHabis();
-  if (ulang) jadwalSimpan();
+  if (r && !r.ok && harusKeluar(r)) { alert(r.pesan); return keluarUjian(); }
+  if (r && r.ditutup) {                     // ditutup server: jawaban JANGAN dianggap tersimpan
+    if (!UJ.selesai) waktuHabis(); return;
+  }
+  if (!r || !r.ok) {
+    UJ.galat = true; setStatus('Gagal menyimpan, mencoba lagi...'); cekTertahan();
+    UJ.tunda = setTimeout(kirimJawaban, 3000); return;
+  }
+  UJ.galat = false;
+  kirim.forEach(function(x){ if ((UJ.jwb[x.id] || '') === x.j) delete UJ.kotor[x.id]; });
+  UJ.sejak = Object.keys(UJ.kotor).length ? Date.now() : 0;
+  cekTertahan();
+  if (UJ.sejak) jadwalSimpan(); else setStatus('Tersimpan ✓');
 }
+// Hanya reset guru atau login kedaluwarsa yang mengeluarkan murid; gangguan server dicoba lagi.
+function harusKeluar(r){ return /^Sesi|direset/.test(r.pesan || ''); }
+/* Peringatan besar bila jawaban tertahan di perangkat. */
+function cekTertahan(){
+  var e = $('uBelum'), n = UJ.s ? Object.keys(UJ.kotor).length : 0;
+  if (n && !UJ.sejak) UJ.sejak = Date.now();
+  if (!n) { UJ.sejak = 0; UJ.galat = false; }
+  if (!n || !(UJ.galat || Date.now() - UJ.sejak > 15000)) { if (e) e.remove(); return; }
+  if (!e) {
+    e = document.createElement('div'); e.id = 'uBelum'; e.setAttribute('role', 'alert');
+    e.innerHTML = '<b></b>Jangan tutup aplikasi. Periksa internet dan panggil guru.<button type="button" onclick="kirimJawaban()">Kirim ulang sekarang</button>';
+    $('vUjian').appendChild(e);
+  }
+  e.querySelector('b').textContent = n + ' jawaban belum terkirim';
+}
+window.addEventListener('online', function(){ kirimJawaban(); });
 
 /* ---------- Timer ---------- */
 function detak(){
   if (!UJ.s || UJ.selesai) return;
   var sisa = Math.round((UJ.akhir - Date.now()) / 1000), t = $('uTimer');
   if (t) { t.textContent = mmss(sisa); t.className = 'timer' + (sisa <= 300 ? ' warn' : ''); }
+  cekTertahan();
   if (sisa <= 0) waktuHabis();
 }
 function waktuHabis(){
@@ -153,17 +176,26 @@ function akhiriUjian(){
 }
 async function kumpulkan(otomatis){
   UJ.selesai = true; clearInterval(UJ.timer); clearTimeout(UJ.tunda);
-  while (UJ.s) {
-    try {
-      var daftar = Object.keys(UJ.kotor).map(function(id){ return { id: id, j: UJ.jwb[id] || '' }; });
-      var r = await api('selesaiSesi', { idSesi: UJ.s.idSesi, jawaban: daftar });
-      if (r.ok) { try { localStorage.removeItem('tka_cad_' + UJ.s.idSesi); } catch (e) {} return tampilHasil(r); }
-      alert(r.pesan); return keluarUjian();
-    } catch (e) {
-      if (!otomatis) { UJ.selesai = false; UJ.timer = setInterval(detak, 1000); return alert('Gagal mengumpulkan. Periksa koneksi lalu coba lagi.'); }
-      await new Promise(function(ok){ setTimeout(ok, 3000); });   // waktu habis: terus coba sampai terkirim
-    }
+  var sesi = UJ.s;
+  while (sesi && UJ.s === sesi) {
+    var r = null;
+    var daftar = Object.keys(UJ.kotor).map(function(id){ return { id: id, j: UJ.jwb[id] || '' }; });
+    try { r = await api('selesaiSesi', { idSesi: sesi.idSesi, jawaban: daftar }, false, 30000); } catch (e) {}
+    if (r && r.ok) { r.tidakMasuk = catatTertahan(sesi.idSesi, r.tidakMasuk); return tampilHasil(r); }
+    if (r && harusKeluar(r)) { alert(r.pesan); return keluarUjian(); }
+    if (!otomatis) { UJ.selesai = false; UJ.timer = setInterval(detak, 1000); return alert('Gagal mengumpulkan. Periksa koneksi lalu coba lagi.'); }
+    UJ.galat = true; cekTertahan();
+    await new Promise(function(ok){ setTimeout(ok, 3000); });   // waktu habis: terus coba sampai terkirim
   }
+}
+/* Cadangan di perangkat hanya dihapus bila server memastikan semua jawaban diterima. */
+function catatTertahan(idSesi, tidakMasuk){
+  var n = (tidakMasuk || []).length;
+  if (!n) { try { localStorage.removeItem('tka_cad_' + idSesi); } catch (e) {} }
+  return n;
+}
+function htmlTertahan(n){
+  return n ? '<div class="tkaTertahan" role="alert"><b>' + Number(n) + ' jawaban tidak masuk ke nilai</b> karena terlambat terkirim. Jawaban masih tersimpan di perangkat ini. Panggil guru dan jangan hapus data aplikasi.</div>' : '';
 }
 function keluarUjian(){
   if (UJ.timer) clearInterval(UJ.timer);
@@ -207,7 +239,7 @@ document.addEventListener('visibilitychange', async function(){
   try {
     var r = await api('ambilSesi', { idSesi: UJ.s.idSesi }, true);
     if (!UJ.s) return;
-    if (r.selesai) { UJ.selesai = true; clearInterval(UJ.timer); tampilHasil(r.hasil); }
+    if (r.selesai) { if (Object.keys(UJ.kotor).length) kumpulkan(true); else { UJ.selesai = true; clearInterval(UJ.timer); tampilHasil(r.hasil); } }
     else if (r.ok) UJ.akhir = Date.now() + r.sisaDetik * 1000;
     else { alert(r.pesan); keluarUjian(); }
   } catch (e) {}
