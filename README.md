@@ -64,8 +64,8 @@ Semua file berada di root (tanpa folder):
 
 
 ## Versi aplikasi
-- Versi tampilan saat ini: **v32** (ditampilkan di bagian bawah aplikasi).
-- Service worker menggunakan cache `tka-v32` agar perangkat mengambil cangkang aplikasi versi terbaru.
+- Versi tampilan saat ini: **v33** (ditampilkan di bagian bawah aplikasi).
+- Service worker menggunakan cache `tka-v33` agar perangkat mengambil cangkang aplikasi versi terbaru.
 
 
 ## Perbaikan kecepatan (v27)
@@ -91,3 +91,9 @@ Semua file berada di root (tanpa folder):
 - Kiriman yang tidak dibalas dalam 15 detik dibatalkan dan diulang; muncul peringatan merah bila jawaban tertahan.
 - Cadangan di perangkat baru dihapus setelah server memastikan semua jawaban diterima.
 - Deploy backend dulu, baru unggah tampilan.
+
+
+## Pencegah tangkapan layar (v33)
+- `aman.js` aktif di layar ujian dan pembahasan murid: watermark nama/kelas/username/waktu, layar ditutup saat pindah aplikasi, salin/klik kanan/cetak diblokir.
+- Batasan: screenshot lewat tombol ponsel atau foto dari perangkat lain tidak bisa diblokir oleh aplikasi web.
+- Backend tidak berubah. Cukup unggah file tampilan, termasuk `aman.js`.
