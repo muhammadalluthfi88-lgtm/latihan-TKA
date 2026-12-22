@@ -1,6 +1,6 @@
 // Service worker: aplikasi terbuka instan dari cache, lalu diperbarui diam-diam di latar belakang. API tidak pernah di-cache.
-const CACHE = 'tka-v35';
-const ASET = ['./', 'index.html', 'config.js', 'soal.js?v=35', 'paket.js?v=35', 'ujian.js?v=35', 'alur.js?v=35', 'pwa.js?v=35', 'hasil.js?v=35', 'laporan.js?v=35', 'kartu.js?v=35', 'dialog.js?v=35', 'peserta.js?v=35', 'aman.js?v=35', 'analisis.js?v=35',
+const CACHE = 'tka-v36';
+const ASET = ['./', 'index.html', 'config.js', 'soal.js?v=36', 'paket.js?v=36', 'ujian.js?v=36', 'alur.js?v=36', 'pwa.js?v=36', 'hasil.js?v=36', 'laporan.js?v=36', 'kartu.js?v=36', 'dialog.js?v=36', 'peserta.js?v=36', 'aman.js?v=36', 'analisis.js?v=36',
   'manifest.json', 'icon-192.png', 'icon-512.png', 'logo-sekolah.jpg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(ASET.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))));

@@ -101,6 +101,7 @@ Semua file berada di root (tanpa folder):
 ## Peringatan screenshot dan Analisis Soal (v35)
 - Watermark dihapus. Peringatan "Dilarang screenshot" muncul saat masuk ujian/pembahasan, dan saat tombol PrintScreen terdeteksi.
 - Tab **Analisis Soal**: urutan soal yang paling banyak belum benar, untuk bahan intervensi.
+- v36: tombol **Unduh PDF** di Analisis Soal (hanya file tampilan yang berubah).
 - Urutan pasang: deploy backend (ZIP v35) dulu, baru unggah tampilan.
 
 ## Bagikan hasil (v34)
