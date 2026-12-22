@@ -157,6 +157,28 @@
   .dRow.skrg{outline:3px solid #0b2a5b}
   @media(max-width:760px){.tkaUjian{padding:10px}.tkaPeserta{display:none}.tkaLogo small{max-width:40vw}}
 
+  /* ---- Dialog admin: impor & bagikan ---- */
+  #dlg{position:fixed;inset:0;z-index:40;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:12px 12px 40px}
+  .dlgBox{background:#fff;border-radius:16px;width:100%;max-width:480px;max-height:100%;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.35);outline:none}
+  .dlgHead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #e2e8f0}
+  .dlgHead h2{margin:0;font-size:18px;color:#0b2a5b}.dlgHead button{border:0;background:#e2e8f0;border-radius:8px;width:36px;height:36px;font-size:16px;flex:none}
+  .dlgBody{padding:14px 16px;overflow:auto;min-height:0;font-size:14px;line-height:1.5}
+  .dlgFoot{padding:12px 16px;border-top:1px solid #e2e8f0;display:flex;flex-direction:column;gap:8px}
+  .dlgBtn{display:block;width:100%;padding:13px;border:1px solid #c7d2fe;background:#fff;color:#1e40af;border-radius:10px;font-size:16px;font-family:inherit;font-weight:600;text-align:center;text-decoration:none;cursor:pointer}
+  .dlgBtn.utama{background:#1e40af;border-color:#1e40af;color:#fff}.dlgBtn.wa,.row button.btnWa{background:#15803d;border-color:#15803d;color:#fff}.dlgBtn.polos{border-color:transparent;color:#475569}
+  .row button.btnWa{display:block;width:100%;margin-top:8px;padding:11px;font-size:15px;font-weight:600}
+  .dlgLbl{display:block;font-size:13px;font-weight:600;color:#334155;margin:4px 0}
+  .dlgDua{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dlgDua>div{min-width:0}
+  @media(max-width:420px){.dlgBody .dlgDua{grid-template-columns:1fr;gap:0}}
+  .dlgCek{display:flex;gap:10px;align-items:flex-start;background:#f1f5f9;border-radius:10px;padding:10px 12px;margin-bottom:10px;cursor:pointer}
+  .dlgCek input{width:20px;height:20px;margin:1px 0 0;padding:0;flex:none}.dlgCek small{display:block;color:#64748b}
+  .stats.tiga{grid-template-columns:repeat(3,1fr);margin-bottom:10px}.stats.tiga .stat{box-shadow:none;border:1px solid #e2e8f0;padding:8px}
+  .dlgContoh{margin-bottom:12px}.dlgContoh summary{color:#1e40af;cursor:pointer;padding:4px 0}.dlgContoh ul,.dlgGalat{padding-left:18px}.dlgContoh li,.dlgGalat li{margin-bottom:6px}
+  .dlgOk{width:64px;height:64px;border-radius:50%;background:#dcfce7;color:#15803d;font-size:34px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+  .dlgBesar{text-align:center;font-size:19px;font-weight:700;color:#0b2a5b;margin:0 0 4px}.tengah{text-align:center}
+  .dlgAwas{background:#fef3c7;color:#92400e;border-radius:10px;padding:10px 12px}
+  #waTeks{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font:14px/1.45 system-ui,sans-serif;resize:vertical}
+
   /* ---- Kartu login peserta: A4, 10 kartu per halaman ---- */
   #ovCetak{position:fixed;inset:0;z-index:99990;background:#64748b;overflow:auto}
   .kBar{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;padding:10px;background:#0b2a5b;flex-wrap:wrap}
@@ -342,15 +364,16 @@
   if (token) api('cekSesi').then(function(r){ if (r.ok) mulai(r.user); else simpanToken(''); }).catch(function(){});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
-<script src="soal.js?v=27"></script>
-<script src="paket.js?v=27"></script>
-<script src="ujian.js?v=27"></script>
-<script src="alur.js?v=27"></script>
-<script src="pwa.js?v=27"></script>
-<script src="hasil.js?v=27"></script>
-<script src="laporan.js?v=27"></script>
-<script src="kartu.js?v=27"></script>
+<script src="soal.js?v=28"></script>
+<script src="paket.js?v=28"></script>
+<script src="ujian.js?v=28"></script>
+<script src="alur.js?v=28"></script>
+<script src="pwa.js?v=28"></script>
+<script src="hasil.js?v=28"></script>
+<script src="laporan.js?v=28"></script>
+<script src="kartu.js?v=28"></script>
+<script src="dialog.js?v=28"></script>
 
-<div id="appVersion" aria-label="Versi aplikasi">Versi aplikasi: v27</div>
+<div id="appVersion" aria-label="Versi aplikasi">Versi aplikasi: v28</div>
 </body>
 </html>

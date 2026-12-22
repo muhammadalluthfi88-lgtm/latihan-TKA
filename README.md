@@ -64,8 +64,8 @@ Semua file berada di root (tanpa folder):
 
 
 ## Versi aplikasi
-- Versi tampilan saat ini: **v27** (ditampilkan di bagian bawah aplikasi).
-- Service worker menggunakan cache `tka-v27` agar perangkat mengambil cangkang aplikasi versi terbaru.
+- Versi tampilan saat ini: **v28** (ditampilkan di bagian bawah aplikasi).
+- Service worker menggunakan cache `tka-v28` agar perangkat mengambil cangkang aplikasi versi terbaru.
 
 
 ## Perbaikan kecepatan (v27)
@@ -75,3 +75,9 @@ Semua file berada di root (tanpa folder):
 - Ubah beberapa kolom dalam satu baris = 1 baca + 1 tulis; hapus baris berurutan = 1 panggilan; hash password memakai konversi hex lebih cepat (hasil sama, password lama tetap berlaku).
 - Tampilan: pustaka Excel (XLSX) dimuat hanya saat Template/Impor dipakai; service worker membuka aplikasi dari cache lebih dulu lalu memperbarui di latar belakang.
 - Deploy ulang: salin semua file .gs ke Apps Script (Database.gs, Auth.gs, Soal.gs, Paket.gs, Ujian.gs, Laporan.gs), lalu Deploy → Manage deployments → Edit → New version. Unggah file tampilan ke GitHub.
+
+
+## Dialog impor dan bagikan ke WhatsApp (v28)
+- Impor Excel memakai dialog: pemeriksaan file, pengaturan paket (jenis, durasi, jadwal, acak), lalu hasil dengan tombol Aktifkan, Preview, dan Ubah pengaturan.
+- Tab Paket: paket yang aktif punya tombol **Bagikan ke WhatsApp** (pesan bisa diubah atau disalin).
+- Cukup unggah file tampilan ke GitHub, termasuk file baru `dialog.js`. Backend tidak berubah.

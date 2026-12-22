@@ -35,10 +35,11 @@ function gambarPaket(){
     var edit = p.status === 'arsip' ? '' : '<button onclick="formPaket(\'' + id + '\')">Edit paket</button>';
     var preview = '<button onclick="previewPaket(\'' + id + '\')">Preview soal</button>'; 
     var fase = p.status === 'aktif' ? '<span class="badge b-' + (p.fase === 'buka' ? 'aktif' : 'draf') + '">' + esc(LABEL_FASE[p.fase]) + '</span>' : '';
+    var wa = p.status === 'aktif' ? '<button class="btnWa" onclick="bagikanWA(\'' + id + '\')">Bagikan ke WhatsApp</button>' : '';
     return '<div class="row"><div class="n">' + esc(p.nama) + '<span class="badge b-' + esc(p.status) + '">' + esc(LABEL_STATUS[p.status] || p.status) + '</span>' + fase + '</div>'
       + '<div class="m">' + (p.jenis === 'simulasi' ? 'Simulasi' : 'Latihan') + ' · ' + esc(p.mapel) + ' · ' + p.jumlahSoal + ' soal · ' + p.durasi + ' menit'
       + (p.dikerjakan ? ' · dikerjakan ' + p.dikerjakan + 'x' : '') + '<br>' + jadwalTeks(p.mulai, p.selesai) + '</div>'
-      + preview + edit + tb + '</div>';
+      + preview + edit + tb + wa + '</div>';
   }).join('') || '<p class="sub">Belum ada paket. Tekan "Buat paket baru".</p>';
 }
 async function ubahStatusPaket(id, status){

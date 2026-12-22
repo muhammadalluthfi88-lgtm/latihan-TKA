@@ -22,7 +22,6 @@ function muatSoal(){
       + '<button style="padding:14px" onclick="unduhTemplate()">Unduh template Excel</button>'
       + '<button style="padding:14px" onclick="$(\'fileImpor\').click()">Impor Excel</button></div>'
       + '<input type="file" id="fileImpor" accept=".xlsx,.xls" class="hide" onchange="bacaExcel(this)">'
-      + '<div id="hasilImpor"></div>'
       + '<select id="fMapel" onchange="gambarSoal()"></select>'
       + '<select id="fTipe" onchange="gambarSoal()"><option value="">Semua tipe</option><option value="PG">Pilihan Ganda</option><option value="MCMA">PG Kompleks</option><option value="KATEGORI">Kategori</option></select>'
       + '<select id="fStatus" onchange="gambarSoal()"><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option><option value="">Semua status</option></select>'
@@ -102,8 +101,8 @@ function bacaExcel(inp){
   BS.namaFile = f.name.replace(/\.[^.]+$/, '').slice(0, 100);
   var rd = new FileReader();
   rd.onload = async function(e){
-    var out = $('hasilImpor');
     try {
+      bukaDialog('Memeriksa file', '<p class="sub tengah">Tunggu sebentar...</p>', '');
       await muatXLSX();
       var wb = XLSX.read(e.target.result, { type: 'array' });
       var ambil = function(n){
@@ -111,43 +110,17 @@ function bacaExcel(inp){
         return nm ? rapikan(XLSX.utils.sheet_to_json(wb.Sheets[nm], { defval: '', blankrows: true })) : null;
       };
       var p = { soal: ambil('SOAL'), opsi: ambil('OPSI') || [], pernyataan: ambil('PERNYATAAN') || [] };
-      if (!p.soal) return out.innerHTML = kotak('Sheet bernama SOAL tidak ditemukan di file ini.', 'err');
-      out.innerHTML = '<p class="sub">Memeriksa file...</p>';
+      if (!p.soal) return dialogGagalImpor('<p>Sheet bernama SOAL tidak ditemukan di file ini. Gunakan template Excel.</p>');
       var r = await api('validasiImpor', { payload: p });
-      if (!r.ok) return out.innerHTML = kotak(esc(r.pesan), 'err');
-      if (!r.valid) {
-        BS.impor = null;
-        return out.innerHTML = kotak('<b>Ditemukan ' + r.galat.length + ' kesalahan.</b> Perbaiki di Excel lalu impor lagi:<br>'
-          + r.galat.map(function(g){ return '• ' + esc(g.sheet) + ' baris ' + esc(g.baris) + ': ' + esc(g.pesan); }).join('<br>'), 'err');
-      }
+      if (!$('dlg')) return;   // ditutup saat masih memeriksa
+      if (!r.ok) return dialogGagalImpor('<p>' + esc(r.pesan) + '</p>');
+      if (!r.valid) return dialogGagalImpor('<p><b>Ditemukan ' + r.galat.length + ' kesalahan.</b> Perbaiki di Excel, lalu pilih file lagi.</p><ul class="dlgGalat">'
+        + r.galat.map(function(g){ return '<li><b>' + esc(g.sheet) + ' baris ' + esc(g.baris) + '</b>: ' + esc(g.pesan) + '</li>'; }).join('') + '</ul>');
       BS.impor = p;
-      out.innerHTML = kotak('<b>File valid.</b> PG: ' + r.jumlah.PG + ' · PG Kompleks: ' + r.jumlah.MCMA + ' · Kategori: ' + r.jumlah.KATEGORI
-        + '<div style="margin:8px 0;font-size:13px;color:#475569"><b>Pratinjau:</b><br>' + r.pratinjau.map(function(t){
-          return esc(t.kode) + ' (' + esc(t.tipe) + '): ' + esc(t.pertanyaan.slice(0, 80))
-            + (t.opsi.length ? '<br>&nbsp;&nbsp;' + t.opsi.map(function(o){ return (o.benar ? '✓ ' : '') + esc(o.label) + '. ' + esc(o.teks.slice(0, 30)); }).join(' | ') : '')
-            + (t.pernyataan.length ? '<br>&nbsp;&nbsp;' + t.pernyataan.length + ' pernyataan' : '');
-        }).join('<br>') + '</div>'
-        + '<div style="margin:10px 0"><label style="font-size:13px;color:#475569">Buat paket soal otomatis dari file ini?</label>'
-        + '<select id="iBuat" onchange="$(\'iForm\').className = this.value === \'1\' ? \'\' : \'hide\'"><option value="1">Ya, buat paket (draf)</option><option value="0">Tidak, hanya simpan ke Bank Soal</option></select>'
-        + '<div id="iForm"><input id="iNama" maxlength="100" placeholder="Nama paket" value="' + esc(BS.namaFile) + '">'
-        + '<select id="iJenis"><option value="latihan">Latihan (belajar mandiri)</option><option value="simulasi">Simulasi (ujian terjadwal)</option></select>'
-        + '<input id="iDurasi" type="number" min="1" max="300" placeholder="Durasi (menit)" value="60">'
-        + '<p class="sub" style="margin:0">Acak soal, jadwal, dan batas percobaan bisa diatur lewat tab Paket &gt; Edit.</p></div></div>'
-        + '<button class="go" onclick="konfirmasiImpor(this)">Impor sekarang</button>', 'ok');
-    } catch (err) { out.innerHTML = kotak('File tidak bisa dibaca atau server tidak terjangkau.', 'err'); }
+      dialogPengaturanImpor(r);
+    } catch (err) { dialogGagalImpor('<p>File tidak bisa dibaca atau server tidak terjangkau.</p>'); }
   };
   rd.readAsArrayBuffer(f); inp.value = '';
-}
-async function konfirmasiImpor(btn){
-  if (!BS.impor) return; btn.disabled = true; btn.textContent = 'Mengimpor...';
-  var buat = $('iBuat') && $('iBuat').value === '1';
-  var meta = buat ? { nama: $('iNama').value, jenis: $('iJenis').value, durasi: $('iDurasi').value, batas: 0, ulang: true, acakSoal: false, acakOpsi: false } : null;
-  var r = await api('imporSoal', { payload: BS.impor, paket: meta });
-  if (!r.ok) { btn.disabled = false; btn.textContent = 'Impor sekarang'; $('hasilImpor').insertAdjacentHTML('afterbegin', kotak(esc(r.pesan), 'err')); return; }
-  $('hasilImpor').innerHTML = kotak('<b>' + r.jumlah + ' soal</b> berhasil masuk ke Bank Soal.'
-    + (r.idPaket ? '<br>Paket <b>' + esc(r.namaPaket) + '</b> otomatis dibuat sebagai draf. Atur jadwal bila perlu, lalu rilis ke murid.'
-      + '<br><button class="go" style="margin-top:8px" onclick="tabGuru(\'paket\')">Buka tab Paket</button>' : ''), 'ok');
-  BS.impor = null; tarikSoal(); if (PK.siap) tarikPaket();
 }
 
 /* ---------- Preview & edit soal dari sisi admin ---------- */
