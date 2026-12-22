@@ -27,8 +27,8 @@ async function bukaCetakKartu(){
   var o = document.createElement('div'); o.id = 'ovCetak';
   o.innerHTML = '<div class="kBar noPrint"><select id="kKelas" onchange="tarikKartu()"><option value="">Semua kelas</option>'
     + kelas.sort().map(function(k){ return '<option value="' + esc(k) + '">Kelas ' + esc(k) + '</option>'; }).join('')
-    + '</select><button class="go" id="kCetak" onclick="window.print()" disabled>Cetak / Simpan PDF</button><button class="putihK" onclick="tutupCetakKartu()">Tutup</button></div>'
-    + '<div id="kInfo" class="kInfo noPrint"></div><div id="cetakWrap"></div>';
+    + '</select><input id="kCari" type="search" placeholder="Cari nama" aria-label="Cari nama peserta" oninput="gambarKartu()"><button class="go" id="kCetak" onclick="window.print()" disabled>Cetak / Simpan PDF</button><button class="putihK" onclick="tutupCetakKartu()">Tutup</button></div>'
+    + '<div id="kInfo" class="kInfo noPrint" role="status"></div><div id="cetakWrap"></div>';
   document.body.appendChild(o); document.body.classList.add('cetakKartu');
   window.addEventListener('resize', skalaPratinjau);
   tarikKartu();
@@ -38,15 +38,41 @@ function tutupCetakKartu(){
   document.body.classList.remove('cetakKartu'); window.removeEventListener('resize', skalaPratinjau);
 }
 async function tarikKartu(){
-  $('kInfo').textContent = 'Memuat data kartu...'; $('kCetak').disabled = true; $('cetakWrap').innerHTML = '';
-  var r = await api('dataKartu', { kelas: $('kKelas').value });
-  if (!r.ok) { $('kInfo').textContent = r.pesan || 'Gagal memuat.'; return; }
-  KT.data = r;
-  var n = r.kartu.length, hal = Math.ceil(n / 10);
-  var info = n ? n + ' kartu · ' + hal + ' halaman (10 kartu per halaman). Pada dialog cetak pilih ukuran A4, skala 100%, dan matikan "Header dan footer".' : 'Belum ada kartu yang bisa dicetak.';
-  if (r.tanpaPassword.length) info += '<br><span style="color:#b45309">' + r.tanpaPassword.length + ' murid tidak punya password tercatat di sheet IMPOR_MURID sehingga kartunya tidak dibuat: '
-    + esc(r.tanpaPassword.slice(0, 5).join(', ')) + (r.tanpaPassword.length > 5 ? ', ...' : '') + '. Lakukan Reset password untuk murid tersebut lalu buka lagi halaman ini.</span>';
+  $('kInfo').textContent = 'Memuat data kartu...'; $('kCetak').disabled = true; $('cetakWrap').innerHTML = ''; KT.data = null;
+  var r;
+  try { r = await api('dataKartu', { kelas: $('kKelas').value }); }
+  catch (e) { r = { ok: false, pesan: 'Koneksi terputus.' }; }
+  if (!$('ovCetak')) return;
+  if (!r.ok) { $('kInfo').innerHTML = esc(r.pesan || 'Gagal memuat.') + '<br><button class="kAksi" onclick="tarikKartu()">Coba lagi</button>'; return; }
+  KT.data = r; gambarKartu();
+}
+function gambarKartu(){
+  var r = KT.data; if (!r) return;
+  var q = $('kCari').value.trim().toLowerCase();
+  var daftar = r.kartu.filter(function(k){ return !q || String(k.nama).toLowerCase().indexOf(q) >= 0; });
+  var n = daftar.length;
+  var info = n ? n + ' kartu, ' + Math.ceil(n / 10) + ' halaman. Di dialog cetak pilih A4, skala 100%, tanpa header dan footer.'
+    : (q ? 'Tidak ada nama yang cocok.' : 'Belum ada kartu yang bisa dicetak.');
+  var t = r.tanpaPassword.length;
+  if (t) info += '<div class="kAwas">' + t + ' peserta belum punya kartu karena password-nya tidak tercatat: '
+    + esc(r.tanpaPassword.slice(0, 5).join(', ')) + (t > 5 ? ', ...' : '') + '<br><button class="kAksi" onclick="tanyaPasswordKartu()">Buat password untuk mereka</button></div>';
   $('kInfo').innerHTML = info;
-  $('cetakWrap').innerHTML = htmlLembarKartu(r.kartu, r.pengaturan);
+  $('cetakWrap').innerHTML = htmlLembarKartu(daftar, r.pengaturan);
   $('kCetak').disabled = !n; skalaPratinjau();
+}
+function tanyaPasswordKartu(){
+  bukaDialog('Buat password baru?', '<p>' + KT.data.tanpaPassword.length + ' peserta akan mendapat password baru. Password lama mereka tidak bisa dipakai lagi. Peserta lain tidak berubah.</p><div id="dlgPesan" class="err" role="alert"></div>',
+    tbl('Buat password', 'buatPasswordKartu()', 'utama', 'pkKirim') + tbl('Batal', 'tutupDialog()'));
+}
+async function buatPasswordKartu(){
+  var b = $('pkKirim'), kelas = $('kKelas').value, r;
+  b.disabled = true; DLG.kunci = true;
+  do {
+    b.textContent = 'Membuat password...';
+    try { r = await api('buatPasswordKartu', { kelas: kelas }); }
+    catch (e) { r = { ok: false, pesan: 'Koneksi terputus. Coba lagi.' }; }
+  } while (r.ok && r.sisa > 0 && r.dibuat > 0);
+  DLG.kunci = false;
+  if (!r.ok) { b.disabled = false; b.textContent = 'Buat password'; return pesanDialog(r.pesan); }
+  tutupDialog(); tarikKartu();
 }

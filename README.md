@@ -64,8 +64,8 @@ Semua file berada di root (tanpa folder):
 
 
 ## Versi aplikasi
-- Versi tampilan saat ini: **v28** (ditampilkan di bagian bawah aplikasi).
-- Service worker menggunakan cache `tka-v28` agar perangkat mengambil cangkang aplikasi versi terbaru.
+- Versi tampilan saat ini: **v29** (ditampilkan di bagian bawah aplikasi).
+- Service worker menggunakan cache `tka-v29` agar perangkat mengambil cangkang aplikasi versi terbaru.
 
 
 ## Perbaikan kecepatan (v27)
@@ -81,3 +81,8 @@ Semua file berada di root (tanpa folder):
 - Impor Excel memakai dialog: pemeriksaan file, pengaturan paket (jenis, durasi, jadwal, acak), lalu hasil dengan tombol Aktifkan, Preview, dan Ubah pengaturan.
 - Tab Paket: paket yang aktif punya tombol **Bagikan ke WhatsApp** (pesan bisa diubah atau disalin).
 - Cukup unggah file tampilan ke GitHub, termasuk file baru `dialog.js`. Backend tidak berubah.
+
+## Impor peserta dan cetak kartu (v29)
+- Tab Murid: **Impor peserta** (template Excel: nama, kelas, username, password). Nama + kelas yang sudah terdaftar dilewati.
+- Cetak kartu: cari nama, buat password untuk peserta yang belum tercatat, halaman kosong saat cetak sudah diperbaiki.
+- Urutan pasang: deploy backend (jalankan `sql/kartu_login.sql` bila tabel belum ada), baru unggah tampilan.

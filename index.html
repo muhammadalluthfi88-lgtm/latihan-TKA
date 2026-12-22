@@ -177,6 +177,7 @@
   .dlgOk{width:64px;height:64px;border-radius:50%;background:#dcfce7;color:#15803d;font-size:34px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
   .dlgBesar{text-align:center;font-size:19px;font-weight:700;color:#0b2a5b;margin:0 0 4px}.tengah{text-align:center}
   .dlgAwas{background:#fef3c7;color:#92400e;border-radius:10px;padding:10px 12px}
+  .psTabel{max-height:260px;overflow:auto;border:1px solid #e2e8f0;border-radius:10px}
   #waTeks{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font:14px/1.45 system-ui,sans-serif;resize:vertical}
 
   /* ---- Kartu login peserta: A4, 10 kartu per halaman ---- */
@@ -184,7 +185,10 @@
   .kBar{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;padding:10px;background:#0b2a5b;flex-wrap:wrap}
   .kBar select{width:auto;margin:0;flex:1;min-width:120px}.kBar .go{width:auto;margin:0;padding:11px 14px;background:#f59e0b;color:#0b2a5b;font-weight:700}
   .kBar .putihK{padding:11px 14px;border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;border-radius:10px}
-  .kInfo{color:#fff;font-size:13px;padding:8px 12px;line-height:1.5}
+  .kInfo{color:#fff;font-size:13px;padding:8px 12px;line-height:1.5;background:#334155}
+  .kBar input{width:auto;margin:0;flex:1;min-width:120px}
+  .kAwas{background:#fef3c7;color:#92400e;border-radius:10px;padding:10px 12px;margin-top:8px}
+  .kAksi{margin-top:6px;padding:9px 14px;border:0;border-radius:8px;background:#1e40af;color:#fff;font-size:14px}
   #cetakWrap{width:210mm;margin:0 auto}
   .kSheet{box-sizing:border-box;width:210mm;height:296.6mm;padding:19.44pt;background:#fff;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,1fr);margin:0 0 14px;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;overflow:hidden}
   .kCell{box-sizing:border-box;border-right:1px dashed #999;border-bottom:1px dashed #999;padding:7.56pt;min-height:0}
@@ -199,8 +203,10 @@
   .kL{width:59.8pt;font-size:8pt;color:#17477f;flex:none}.kC{width:5.4pt;font-size:8pt;color:#17477f;flex:none}
   .kV{font-size:9pt;flex:1;min-width:0}
   .kN{padding-top:7.9pt;margin-top:6pt}.kU{padding-top:3.3pt}.kU .kV{font-size:14pt;font-weight:700}.kP{padding-top:7pt}.kP .kV{font-size:10pt;font-weight:700}
+  body.cetakKartu #dlg{z-index:99995}
   @media print{
     @page{size:A4;margin:0}
+    html,body.cetakKartu{margin:0!important;padding:0!important;min-height:0!important}
     body.cetakKartu{background:#fff!important}
     body.cetakKartu > *{display:none!important}
     body.cetakKartu > #ovCetak{display:block!important;position:static;overflow:visible;background:#fff}
@@ -243,7 +249,7 @@
     <button id="gtLaporan" onclick="tabGuru('laporan')">Laporan</button>
   </div>
   <div id="gMurid">
-    <button class="go putih" style="margin:0 0 10px" onclick="bukaCetakKartu()">Cetak Kartu Login Peserta</button>
+    <div class="dlgDua" style="margin-bottom:10px"><button class="dlgBtn utama" onclick="dialogImporMurid()">Impor peserta</button><button class="dlgBtn" onclick="bukaCetakKartu()">Cetak kartu login</button></div>
     <select id="fKelas" onchange="gambarMurid()"></select>
     <div id="daftar"></div>
   </div>
@@ -364,16 +370,17 @@
   if (token) api('cekSesi').then(function(r){ if (r.ok) mulai(r.user); else simpanToken(''); }).catch(function(){});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
-<script src="soal.js?v=28"></script>
-<script src="paket.js?v=28"></script>
-<script src="ujian.js?v=28"></script>
-<script src="alur.js?v=28"></script>
-<script src="pwa.js?v=28"></script>
-<script src="hasil.js?v=28"></script>
-<script src="laporan.js?v=28"></script>
-<script src="kartu.js?v=28"></script>
-<script src="dialog.js?v=28"></script>
+<script src="soal.js?v=29"></script>
+<script src="paket.js?v=29"></script>
+<script src="ujian.js?v=29"></script>
+<script src="alur.js?v=29"></script>
+<script src="pwa.js?v=29"></script>
+<script src="hasil.js?v=29"></script>
+<script src="laporan.js?v=29"></script>
+<script src="kartu.js?v=29"></script>
+<script src="dialog.js?v=29"></script>
+<script src="peserta.js?v=29"></script>
 
-<div id="appVersion" aria-label="Versi aplikasi">Versi aplikasi: v28</div>
+<div id="appVersion" aria-label="Versi aplikasi">Versi aplikasi: v29</div>
 </body>
 </html>
