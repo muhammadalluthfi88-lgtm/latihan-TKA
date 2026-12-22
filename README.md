@@ -98,5 +98,10 @@ Semua file berada di root (tanpa folder):
 - Batasan: screenshot lewat tombol ponsel atau foto dari perangkat lain tidak bisa diblokir oleh aplikasi web.
 - Backend tidak berubah. Cukup unggah file tampilan, termasuk `aman.js`.
 
+## Peringatan screenshot dan Analisis Soal (v35)
+- Watermark dihapus. Peringatan "Dilarang screenshot" muncul saat masuk ujian/pembahasan, dan saat tombol PrintScreen terdeteksi.
+- Tab **Analisis Soal**: urutan soal yang paling banyak belum benar, untuk bahan intervensi.
+- Urutan pasang: deploy backend (ZIP v35) dulu, baru unggah tampilan.
+
 ## Bagikan hasil (v34)
 - Tombol **Bagikan Hasil** di halaman hasil hanya mengirim nama, tes, percobaan, nilai, dan jumlah benar/salah/kosong. Soal dan pembahasan tidak ikut.

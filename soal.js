@@ -4,7 +4,7 @@ var SOAL_KEMBALI_PREVIEW = null;
 var TIPE = { PG: 'Pilihan Ganda', MCMA: 'PG Kompleks', KATEGORI: 'Kategori' };
 
 function tabGuru(t){
-  ['murid', 'soal', 'paket', 'hasil', 'laporan'].forEach(function(x){
+  ['murid', 'soal', 'paket', 'hasil', 'laporan', 'analisis'].forEach(function(x){
     var k = x.charAt(0).toUpperCase() + x.slice(1);
     $('g' + k).className = t === x ? '' : 'hide'; $('gt' + k).className = t === x ? 'on' : '';
   });
@@ -12,6 +12,7 @@ function tabGuru(t){
   if (t === 'paket') muatPaket();
   if (t === 'hasil') muatHasil();
   if (t === 'laporan') muatLaporan();
+  if (t === 'analisis') muatAnalisis();
 }
 function gbr(u){ return u && /^https:/.test(u) ? '<img src="' + esc(u) + '" style="max-width:100%;border-radius:8px;margin:6px 0" loading="lazy">' : ''; }
 function kotak(h, c){ return '<div class="row" style="border-left:4px solid ' + (c === 'err' ? '#b91c1c' : '#15803d') + '">' + h + '</div>'; }
