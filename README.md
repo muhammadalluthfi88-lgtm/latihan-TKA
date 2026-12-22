@@ -64,8 +64,8 @@ Semua file berada di root (tanpa folder):
 
 
 ## Versi aplikasi
-- Versi tampilan saat ini: **v31** (ditampilkan di bagian bawah aplikasi).
-- Service worker menggunakan cache `tka-v31` agar perangkat mengambil cangkang aplikasi versi terbaru.
+- Versi tampilan saat ini: **v32** (ditampilkan di bagian bawah aplikasi).
+- Service worker menggunakan cache `tka-v32` agar perangkat mengambil cangkang aplikasi versi terbaru.
 
 
 ## Perbaikan kecepatan (v27)

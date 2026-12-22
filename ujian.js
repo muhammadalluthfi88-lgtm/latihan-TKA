@@ -149,7 +149,7 @@ function cekTertahan(){
   if (!n || !(UJ.galat || Date.now() - UJ.sejak > 15000)) { if (e) e.remove(); return; }
   if (!e) {
     e = document.createElement('div'); e.id = 'uBelum'; e.setAttribute('role', 'alert');
-    e.innerHTML = '<b></b>Jangan tutup aplikasi. Periksa internet dan panggil guru.<button type="button" onclick="kirimJawaban()">Kirim ulang sekarang</button>';
+    e.innerHTML = '<b></b>Jangan tutup aplikasi. Periksa jaringan internet dan pastikan sambungan internet lancar.<button type="button" onclick="kirimJawaban()">Kirim ulang sekarang</button>';
     $('vUjian').appendChild(e);
   }
   e.querySelector('b').textContent = n + ' jawaban belum terkirim';
@@ -195,7 +195,7 @@ function catatTertahan(idSesi, tidakMasuk){
   return n;
 }
 function htmlTertahan(n){
-  return n ? '<div class="tkaTertahan" role="alert"><b>' + Number(n) + ' jawaban tidak masuk ke nilai</b> karena terlambat terkirim. Jawaban masih tersimpan di perangkat ini. Panggil guru dan jangan hapus data aplikasi.</div>' : '';
+  return n ? '<div class="tkaTertahan" role="alert"><b>' + Number(n) + ' jawaban tidak masuk ke nilai</b> karena terlambat terkirim. Jawaban masih tersimpan di perangkat ini. Jangan hapus data aplikasi. Pastikan sambungan internet lancar sebelum mengerjakan lagi.</div>' : '';
 }
 function keluarUjian(){
   if (UJ.timer) clearInterval(UJ.timer);
